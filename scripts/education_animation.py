@@ -603,7 +603,8 @@ def main():
             blender_dir=folder/"blender"; blender_dir.mkdir(exist_ok=True)
             print(f"Rendering procedural 3D scene {n}/{len(scenes)} ({scene['visual']}) with Blender...",flush=True)
             try:
-                subprocess.run([blender_bin,"-b","-t","2","--python",str(blender_script),"--",scene["visual"],str(frames),str(blender_dir/"frame_")],check=True,timeout=600,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+                vehicle_model = "J5" if "j5" in topic.lower() else ("J8" if "j8" in topic.lower() else "J7")
+                subprocess.run([blender_bin,"-b","-t","2","--python",str(blender_script),"--",scene["visual"],str(frames),str(blender_dir/"frame_"),vehicle_model],check=True,timeout=600,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
                 if len(list(blender_dir.glob("frame_*.png")))>=frames:
                     BLENDER_FRAME_DIR=blender_dir
                     print(f"Blender 3D scene ready: {frames} frames",flush=True)
