@@ -125,7 +125,11 @@ def font(size, bold=False):
 def centered(draw, text, y, fnt, fill, maxw=470, max_lines=2):
     """Wrap, shrink and clamp every label so text never spills into nearby UI."""
     words = str(text).split()
-    size = fnt.size
+    # Initialize before the loop: callers may pass a font smaller than 12px.
+    # In that case the old code skipped the loop and referenced undefined lines.
+    size = max(12, int(fnt.size))
+    fitted = font(size, getattr(fnt, "path", "") == BOLD)
+    lines, line = [], ""
     while size >= 12:
         fitted = font(size, getattr(fnt, "path", "") == BOLD)
         lines, line = [], ""
