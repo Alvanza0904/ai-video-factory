@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Free-first Indonesian 2D educational animation renderer."""
-import json, math, os, subprocess, sys, urllib.parse, urllib.request, urllib.error, wave
+import json, math, os, shutil, subprocess, sys, urllib.parse, urllib.request, urllib.error, wave
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -11,6 +11,7 @@ W, H, FPS = 540, 960, 24
 MODEL = Path(os.environ.get("PIPER_MODEL", "models/id_ID-news_tts-medium.onnx"))
 ACTIVE_BRAND = "JAECOO"
 VEHICLE_IMAGE = None
+BLENDER_FRAME_DIR = None
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
@@ -376,6 +377,14 @@ def draw_frame(scene, idx, total):
         centered(d,line,panel_y,font(17,True),ink,444,max_lines=1); panel_y+=28
     d.rounded_rectangle((25,950,515,958),radius=4,fill="#C8D8D4")
     d.rounded_rectangle((25,950,25+int(490*p),958),radius=4,fill=teal)
+    # Blend a real-time rendered 3D Blender scene beneath the typography and captions.
+    if BLENDER_FRAME_DIR is not None:
+        background_path=Path(BLENDER_FRAME_DIR)/f"frame_{idx+1:04d}.png"
+        if background_path.exists():
+            with Image.open(background_path) as source:
+                bg=source.convert("RGB").resize((W,H),Image.Resampling.LANCZOS)
+            region=(0,165,W,808)
+            img.paste(Image.blend(img.crop(region),bg.crop(region),.72),region[:2])
     push=0.018+0.026*math.sin(p*math.pi)**1.4
     zoom=1+push; nw,nh=int(W*zoom),int(H*zoom)
     img=img.resize((nw,nh),Image.Resampling.LANCZOS); ox=(nw-W)//2+int(8*math.sin(p*math.pi*2)); oy=(nh-H)//2+int(3*math.sin(p*math.pi))
@@ -584,8 +593,26 @@ def main():
     print(f"Neural voice {sum(spoken):.2f}s; edited video {total_video:.2f}s",flush=True)
     make_subtitles(scenes,spoken)
     clips=[]
+    global BLENDER_FRAME_DIR
+    blender_bin=shutil.which("blender") if os.environ.get("AVF_DISABLE_BLENDER")!="1" else None
+    blender_script=Path(__file__).with_name("blender_3d_scene.py")
     for n,(scene,seconds) in enumerate(zip(scenes,clip_durations),1):
         frames=max(24,round(seconds*FPS)); folder=WORK/f"scene-{n:02d}"; folder.mkdir(exist_ok=True)
+        BLENDER_FRAME_DIR=None
+        if blender_bin and blender_script.exists():
+            blender_dir=folder/"blender"; blender_dir.mkdir(exist_ok=True)
+            print(f"Rendering procedural 3D scene {n}/{len(scenes)} ({scene['visual']}) with Blender...",flush=True)
+            try:
+                subprocess.run([blender_bin,"-b","-t","2","--python",str(blender_script),"--",scene["visual"],str(frames),str(blender_dir/"frame_")],check=True,timeout=600,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+                if len(list(blender_dir.glob("frame_*.png")))>=frames:
+                    BLENDER_FRAME_DIR=blender_dir
+                    print(f"Blender 3D scene ready: {frames} frames",flush=True)
+                else:
+                    print("WARNING: Blender output incomplete; using 2D fallback for this scene.",flush=True)
+            except Exception as error:
+                print(f"WARNING: Blender scene failed; using 2D fallback: {str(error)[:300]}",flush=True)
+        else:
+            print("Blender unavailable; using legacy 2D scene renderer.",flush=True)
         for frame in range(frames): draw_frame(scene,frame,frames).save(folder/f"frame-{frame:04d}.png",optimize=False)
         clip=WORK/f"scene-{n:02d}.mp4"
         run(["ffmpeg","-hide_banner","-loglevel","error","-y","-framerate",str(FPS),"-i",str(folder/"frame-%04d.png"),"-vf","scale=1080:1920:flags=lanczos,fps=30,format=yuv420p","-an","-c:v","libx264","-preset","ultrafast","-crf","23","-movflags","+faststart",str(clip)])
