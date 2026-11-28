@@ -15,7 +15,7 @@ out=a[2] if len(a)>2 else "/tmp/avf3d/frame_"
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
 scene.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
-scene.eevee.taa_render_samples=16 if hasattr(scene,"eevee") else 16
+if hasattr(scene,"eevee"): scene.eevee.taa_render_samples=16
 scene.render.resolution_x=540; scene.render.resolution_y=960; scene.render.resolution_percentage=100
 scene.render.fps=24; scene.frame_start=1; scene.frame_end=frames
 scene.render.image_settings.file_format="PNG"; scene.render.image_settings.color_mode="RGB"
@@ -28,7 +28,7 @@ def mat(name,color,metal=0.0,rough=.35,emission=0.0):
     bs=m.node_tree.nodes.get("Principled BSDF"); bs.inputs["Base Color"].default_value=(*color,1)
     bs.inputs["Metallic"].default_value=metal; bs.inputs["Roughness"].default_value=rough
     if emission:
-        bs.inputs["Emission Color"].default_value=(*color,1); bs.inputs["Emission Strength"].default_value=emission
+        (bs.inputs["Emission Color"] if "Emission Color" in bs.inputs else bs.inputs["Emission"]).default_value=(*color,1); bs.inputs["Emission Strength"].default_value=emission
     return m
 navy=mat("Midnight graphite",(0.025,.065,.09),.72,.24)
 glass=mat("Smoked glass",(.025,.12,.17),.55,.16)
