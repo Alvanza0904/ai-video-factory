@@ -14,8 +14,11 @@ vehicle_model=a[3] if len(a)>3 else "J7"
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
 scene.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
-if hasattr(scene,"eevee"): scene.eevee.taa_render_samples=16
-scene.render.resolution_x=540; scene.render.resolution_y=960; scene.render.resolution_percentage=100
+if hasattr(scene,"eevee"): scene.eevee.taa_render_samples=4
+# CPU runner optimization: render at half resolution, then upscale in Pillow.
+scene.render.resolution_x=540; scene.render.resolution_y=960; scene.render.resolution_percentage=50
+scene.render.threads_mode="FIXED"; scene.render.threads=2
+scene.render.use_persistent_data=True
 scene.render.fps=24; scene.frame_start=1; scene.frame_end=frames
 scene.render.image_settings.file_format="PNG"; scene.render.image_settings.color_mode="RGB"; scene.render.filepath=out
 scene.world.color=(.18,.23,.28)
