@@ -1,4 +1,4 @@
-import { Env, json, supabase, userFrom, signJob } from "../_shared";
+import { Env, json, supabase, userFrom, signJob, dispatchToken } from "../_shared";
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const user = await userFrom(request, env);
@@ -10,6 +10,37 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   if (!result.ok || !rows.length) return json({ error: "Job tidak ditemukan." }, 404);
   const job = rows[0];
   if (job.status !== "completed" && job.status !== "failed" && job.status !== "cancelled") {
+    // A cancelled GitHub Actions run does not execute the workflow's failure step.
+    // Reconcile the DB state from the workflow run name so the dashboard cannot
+    // remain stuck at the initial 5% forever.
+    const ghToken = dispatchToken(env);
+    if (ghToken) {
+      try {
+        const runsResponse = await fetch("https://api.github.com/repos/Alvanza0904/ai-video-factory/actions/workflows/education-animation.yml/runs?per_page=100", {
+          headers: { Authorization: "Bearer " + ghToken, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "AI-Animated-Education-Factory" }
+        });
+        if (runsResponse.ok) {
+          const payload = await runsResponse.json() as { workflow_runs?: Array<{ display_title?: string; name?: string; status?: string; conclusion?: string }> };
+          const expectedTitle = "Education Animation - " + jobId;
+          const run = (payload.workflow_runs || []).find(item => item.display_title === expectedTitle || item.name === expectedTitle);
+          if (run?.status === "completed" && run.conclusion && run.conclusion !== "success") {
+            const cancelled = run.conclusion === "cancelled";
+            const message = cancelled
+              ? "Proses render dibatalkan oleh GitHub Actions sebelum video selesai. Silakan jalankan render baru."
+              : run.conclusion === "timed_out"
+                ? "Render melewati batas waktu GitHub Actions. Kurangi beban render lalu coba lagi."
+                : "Render berhenti dengan status " + run.conclusion + ". Silakan coba lagi.";
+            const nextStatus = cancelled ? "cancelled" : "failed";
+            const reconciled = await supabase(request, env, "/rest/v1/editing_jobs?id=eq." + jobId + "&user_id=eq." + user.id, {
+              method: "PATCH", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ status: nextStatus, progress: 0, error_message: message })
+            });
+            if (reconciled.ok) { job.status = nextStatus; job.progress = 0; job.error_message = message; }
+          }
+        }
+      } catch { /* Keep the current state if GitHub is temporarily unavailable. */ }
+    }
+    if (job.status !== "completed" && job.status !== "failed" && job.status !== "cancelled") {
     const failureKey = `users/${user.id}/renders/${jobId}.failure.json`;
     const failureObject = await env.MEDIA_BUCKET.get(failureKey);
     if (failureObject) {
@@ -18,8 +49,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       const failed = await supabase(request, env, `/rest/v1/editing_jobs?id=eq.${jobId}&user_id=eq.${user.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "failed", progress: 0, error_message: message }) });
       if (failed.ok) { job.status = "failed"; job.error_message = message; }
     }
+    }
   }
-  if (job.status !== "completed" && job.status !== "failed") {
+  if (job.status !== "completed" && job.status !== "failed" && job.status !== "cancelled") {
     const key = `users/${user.id}/renders/${jobId}.mp4`;
     const object = await env.MEDIA_BUCKET.head(key);
     if (object) {
