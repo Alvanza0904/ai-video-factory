@@ -102,7 +102,7 @@ def city_road():
 def vehicle(pos=(0,0,.2),s=1,body=navy):
  x,y,z=pos
  root=bpy.data.objects.new("Animated vehicle root",None); scene.collection.objects.link(root); root.location=pos
- def parent(o): o.parent=root; return o
+ def parent(o):\n  o.parent=root; o.matrix_parent_inverse=root.matrix_world.inverted(); return o
  parent(cube("SUV lower body",(x,y,z+.68),(2.25*s,4.0*s,.72*s),body,.28*s))
  parent(cube("SUV hood",(x,y-1.25*s,z+1.03*s),(2.12*s,1.25*s,.26*s),body,.12*s))
  parent(cube("SUV cabin",(x,y+.25*s,z+1.35*s),(1.82*s,1.95*s,.8*s),glass,.2*s))
