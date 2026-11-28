@@ -416,7 +416,7 @@ def neural_voice(scene_texts):
     for index,text in enumerate(scene_texts,1):
         mp3=WORK/f"voice-{index:02d}.mp3"; wav=WORK/f"voice-{index:02d}.wav"
         if api_key:
-            payload=json.dumps({"text":text,"model_id":model_id,"voice_settings":{"stability":0.42,"similarity_boost":0.78,"style":0.28,"use_speaker_boost":True}}).encode("utf-8")
+            payload=json.dumps({"text":text,"model_id":model_id,"voice_settings":{"stability":0.36,"similarity_boost":0.82,"style":0.48,"use_speaker_boost":True}}).encode("utf-8")
             req=urllib.request.Request(
                 f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=mp3_44100_128",
                 data=payload,
@@ -436,14 +436,14 @@ def neural_voice(scene_texts):
                 if error.code in (401, 402, 403):
                     print(f"WARNING: ElevenLabs TTS ditolak (HTTP {error.code}; {api_error.get('code', 'akses/kuota/voice tidak diizinkan')}). Beralih ke Microsoft Edge Indonesian Neural agar render tetap berjalan.", flush=True)
                     provider="Microsoft Edge Neural (fallback: ElevenLabs voice requires paid plan)"
-                    proc=subprocess.run([sys.executable,"-m","edge_tts","--voice",edge_voice,"--rate=+1%","--pitch=+1Hz","--text",text,"--write-media",str(mp3)],capture_output=True,text=True,timeout=180)
+                    proc=subprocess.run([sys.executable,"-m","edge_tts","--voice",edge_voice,"--rate=+5%","--pitch=+1Hz","--text",text,"--write-media",str(mp3)],capture_output=True,text=True,timeout=180)
                     if proc.returncode or not mp3.exists() or mp3.stat().st_size<1000:
                         raise RuntimeError("Fallback Edge TTS gagal: "+proc.stderr[-500:])
                 else:
                     raise RuntimeError(f"ElevenLabs TTS HTTP {error.code}: {detail}") from None
         else:
             provider="Microsoft Edge Neural"
-            proc=subprocess.run([sys.executable,"-m","edge_tts","--voice",edge_voice,"--rate=-4%","--pitch=-1Hz","--text",text,"--write-media",str(mp3)],capture_output=True,text=True,timeout=180)
+            proc=subprocess.run([sys.executable,"-m","edge_tts","--voice",edge_voice,"--rate=+5%","--pitch=+1Hz","--text",text,"--write-media",str(mp3)],capture_output=True,text=True,timeout=180)
             if proc.returncode or not mp3.exists() or mp3.stat().st_size<1000:
                 raise RuntimeError("Neural TTS gagal: "+proc.stderr[-500:])
         run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(mp3),"-ar","48000","-ac","1","-c:a","pcm_s16le",str(wav)])
