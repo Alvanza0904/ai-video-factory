@@ -79,7 +79,18 @@ def streetlight(x,y):
 def traffic_signal(x,y):
  cyl("Traffic signal post",(x,y,1.55),.07,3.1,dark)
  cube("Traffic signal housing",(x,y,3.2),(.48,.38,1.25),dark,.09)
- for z,ma in ((3.58,red),(3.2,amber),(2.82,green)): sphere("Traffic light", (x,y-.205,z),(.12,.07,.12),ma)
+ off=mat("Unlit traffic lens",(.035,.045,.05),0,.3)
+ for z,ma in ((3.58,red),(3.2,off),(2.82,off)): sphere("Traffic light", (x,y-.205,z),(.12,.07,.12),ma)
+def pedestrian(x,y,shirt):
+ root=bpy.data.objects.new("Walking pedestrian",None); scene.collection.objects.link(root); root.location=(x,y,0)
+ def part(o):
+  o.parent=root; o.matrix_parent_inverse=root.matrix_world.inverted(); return o
+ part(cyl("Pedestrian legs",(x,y,.48),.12,.85,dark))
+ part(sphere("Pedestrian torso",(x,y,1.12),(.28,.22,.43),shirt))
+ part(sphere("Pedestrian head",(x,y,1.68),(.2,.19,.2),cream))
+ part(cube("Pedestrian backpack",(x+.22,y,1.18),(.16,.28,.38),navy,.04))
+ keymove(root,"location",[(1,Vector((x,y,0))),(frames,Vector((x+(.8 if x<0 else -.8),y+1.2,0)))])
+ return root
 def city_road():
  cube("Wide city road",(0,0,-.12),(10,48,.24),asphalt,.02)
  cube("Left sidewalk",(-6.0,0,-.02),(2,48,.28),concrete,.04); cube("Right sidewalk",(6.0,0,-.02),(2,48,.28),concrete,.04)
@@ -92,6 +103,7 @@ def city_road():
  for y in (-16,-8,0,10,18):
   building(-8.2,y,7+(int(y)%3)*2,blue if y%2 else cream)
   building(8.2,y,8+(int(y)%4),cream if y%2 else blue)
+ pedestrian(-5.6,4.5,green); pedestrian(5.6,5.0,blue)
  for y in (-17,-7,4,15):
   tree(-5.8,y); tree(5.8,y); streetlight(-4.8,y); streetlight(4.8,y)
  traffic_signal(-4.25,4.3)
