@@ -26,6 +26,7 @@ function brandOf(job: Job) {
 function statusLabel(status: string) {
   if (status === "completed") return "Selesai";
   if (status === "failed") return "Gagal";
+  if (status === "cancelled") return "Dibatalkan";
   if (status === "queued") return "Dalam antrean";
   if (status === "analyzing") return "Menyiapkan naskah";
   if (status === "rendering") return "Membuat animasi";
@@ -124,7 +125,7 @@ export default function Home() {
       }));
       const updateMap = new Map(updates);
       const activeUpdate = activeJobId ? updateMap.get(activeJobId) : null;
-      if (activeUpdate && ["completed", "failed"].includes(activeUpdate.status)) localStorage.removeItem("avf-education-job");
+      if (activeUpdate && ["completed", "failed", "cancelled"].includes(activeUpdate.status)) localStorage.removeItem("avf-education-job");
       setJobs(enriched.map(job => ({ ...job, ...(updateMap.get(job.id) || {}), outputUrl: updateMap.get(job.id)?.outputUrl || null })));
     } catch (error) { setMessage((error as Error).message); }
     finally { setLoadingJobs(false); }
@@ -216,7 +217,7 @@ export default function Home() {
 
   const activeJobs = useMemo(() => jobs.filter(job => !["completed", "failed", "cancelled"].includes(job.status)), [jobs]);
   const completedJobs = useMemo(() => jobs.filter(job => job.status === "completed"), [jobs]);
-  const failedJobs = useMemo(() => jobs.filter(job => job.status === "failed"), [jobs]);
+  const failedJobs = useMemo(() => jobs.filter(job => job.status === "failed" || job.status === "cancelled"), [jobs]);
   const folderJobs = useMemo(() => folder ? completedJobs.filter(job => brandOf(job) === folder) : [], [completedJobs, folder]);
 
   return <main className="studio-shell">
@@ -278,7 +279,7 @@ export default function Home() {
 
         {tab === "process" && <section className="studio-section">
           <div className="section-head"><div><span className="studio-eyebrow">02 / LIVE MONITOR</span><h2>Proses produksi</h2><p>Pantau antrean dan progres render video animasi.</p></div><button className="refresh-button" onClick={() => void loadJobs()} disabled={loadingJobs}><RefreshCw size={16}/> Perbarui</button></div>
-          {loadingJobs ? <div className="empty-state"><RefreshCw className="spin" size={24}/>Memuat proses…</div> : activeJobs.length === 0 && failedJobs.length === 0 ? <div className="empty-state"><Activity size={30}/><b>Belum ada proses aktif</b><span>Mulai generate animasi untuk melihat prosesnya di sini.</span><button className="studio-secondary" onClick={() => setTab("generate")}>Buat video pertama</button></div> : <div className="job-list">{[...activeJobs, ...failedJobs].map(job => <article className="job-card" key={job.id}><div className="job-top"><span className={"job-state " + (job.status === "failed" ? "bad" : "working")}>{job.status === "failed" ? <XCircle size={14}/> : <Clock3 size={14}/>} {statusLabel(job.status)}</span><time>{dateLabel(job.created_at)}</time></div><h3>{job.title || "Video animasi " + brandOf(job)}</h3><p>{brandOf(job)} · {job.target_duration || 45} detik · 9:16</p>{job.status === "failed" ? <div className="error-box">{job.error_message || "Produksi gagal. Coba buat ulang."}</div> : <div className="job-progress"><div><span>Progres render</span><b>{job.progress || 0}%</b></div><i><span style={{ width: Math.max(0, Math.min(100, job.progress || 0)) + "%" }}/></i></div>}</article>)}</div>}
+          {loadingJobs ? <div className="empty-state"><RefreshCw className="spin" size={24}/>Memuat proses…</div> : activeJobs.length === 0 && failedJobs.length === 0 ? <div className="empty-state"><Activity size={30}/><b>Belum ada proses aktif</b><span>Mulai generate animasi untuk melihat prosesnya di sini.</span><button className="studio-secondary" onClick={() => setTab("generate")}>Buat video pertama</button></div> : <div className="job-list">{[...activeJobs, ...failedJobs].map(job => <article className="job-card" key={job.id}><div className="job-top"><span className={"job-state " + (job.status === "failed" || job.status === "cancelled" ? "bad" : "working")}>{job.status === "failed" || job.status === "cancelled" ? <XCircle size={14}/> : <Clock3 size={14}/>} {statusLabel(job.status)}</span><time>{dateLabel(job.created_at)}</time></div><h3>{job.title || "Video animasi " + brandOf(job)}</h3><p>{brandOf(job)} · {job.target_duration || 45} detik · 9:16</p>{job.status === "failed" || job.status === "cancelled" ? <div className="error-box">{job.error_message || (job.status === "cancelled" ? "Proses render dibatalkan. Buat render baru untuk melanjutkan." : "Produksi gagal. Coba buat ulang.")}</div> : <div className="job-progress"><div><span>Progres render</span><b>{job.progress || 0}%</b></div><i><span style={{ width: Math.max(0, Math.min(100, job.progress || 0)) + "%" }}/></i></div>}</article>)}</div>}
         </section>}
 
         {tab === "library" && <section className="studio-section">
