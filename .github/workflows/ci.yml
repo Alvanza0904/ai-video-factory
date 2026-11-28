@@ -27,8 +27,10 @@ jobs:
         run: npx tsc --noEmit
       - name: Install Python dependencies for animation tests
         run: python -m pip install --upgrade pip pillow
-      - name: Install Blender for 3D renderer validation
-        run: sudo apt-get update && sudo apt-get install -y blender
+      - name: Install Blender and headless graphics libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender libegl1 libgl1
       - name: Validate animation worker syntax
         run: python3 -m py_compile scripts/education_animation.py scripts/education_smoke_test.py scripts/report_failure.py scripts/blender_3d_scene.py
       - name: Test animated education scene library
