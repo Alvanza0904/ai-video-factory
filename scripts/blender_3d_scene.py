@@ -10,6 +10,7 @@ def args():
     return sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
 a=args(); visual=a[0] if a else "car"; frames=int(a[1]) if len(a)>1 else 120
 out=a[2] if len(a)>2 else "/tmp/avf3d/frame_"
+vehicle_model=a[3] if len(a)>3 else "J7"
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
 scene.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
@@ -109,22 +110,57 @@ def city_road():
  traffic_signal(-4.25,4.3)
  # distant cars, animated to make street feel lived-in
  for x,y,ma in ((-2,-10,cream),(2,13,blue)):
-  v=vehicle((x,y,.15),.62,ma)
+  v=vehicle((x,y,.15),.62,ma,vehicle_model)
   keymove(v,"location",[(1,v.location.copy()),(frames,Vector((x,y+5,.15)))])
-def vehicle(pos=(0,0,.2),s=1,body=navy):
+def vehicle(pos=(0,0,.2),s=1,body=navy,model="J7"):
  x,y,z=pos
- root=bpy.data.objects.new("Animated vehicle root",None); scene.collection.objects.link(root); root.location=pos
- def parent(o):\n  o.parent=root; o.matrix_parent_inverse=root.matrix_world.inverted(); return o
- parent(cube("SUV lower body",(x,y,z+.68),(2.25*s,4.0*s,.72*s),body,.28*s))
- parent(cube("SUV hood",(x,y-1.25*s,z+1.03*s),(2.12*s,1.25*s,.26*s),body,.12*s))
- parent(cube("SUV cabin",(x,y+.25*s,z+1.35*s),(1.82*s,1.95*s,.8*s),glass,.2*s))
- parent(cube("SUV roof",(x,y+.25*s,z+1.77*s),(1.75*s,1.7*s,.12*s),body,.07*s))
- for xx in (-1.13,1.13):
-  for yy in (-1.25,1.25):
-   w=parent(cyl("Rolling tire",(x+xx*s,y+yy*s,z+.48*s),.43*s,.22*s,rubber,(0,math.pi/2,0)))
-   parent(cyl("Alloy rim",(x+xx*1.09*s,y+yy*s,z+.48*s),.23*s,.24*s,alloy,(0,math.pi/2,0)))
+ # Stylized JAECOO lineup profiles: proportions and fascia are intentionally distinct.
+ profiles={
+  "J5":{"length":3.72,"width":2.18,"height":1.62,"wheelbase":2.34,"hood":1.02,"cabin":1.62,"roof":1.56,"wheel":.40,"grille":"closed","slats":0},
+  "J7":{"length":4.12,"width":2.24,"height":1.76,"wheelbase":2.62,"hood":1.16,"cabin":1.78,"roof":1.70,"wheel":.44,"grille":"vertical","slats":7},
+  "J8":{"length":4.48,"width":2.32,"height":1.82,"wheelbase":2.82,"hood":1.28,"cabin":1.88,"roof":1.78,"wheel":.46,"grille":"wide","slats":5}
+ }
+ p=profiles.get(str(model).upper(),profiles["J7"])
+ length=p["length"]*s; width=p["width"]*s; height=p["height"]*s
+ wheelbase=p["wheelbase"]*s; wheel_r=p["wheel"]*s
+ root=bpy.data.objects.new("JAECOO "+str(model)+" procedural vehicle",None); scene.collection.objects.link(root); root.location=pos
+ def parent(o):
+  o.parent=root
+  o.matrix_parent_inverse=root.matrix_world.inverted()
+  return o
+ parent(cube("JAECOO "+str(model)+" sculpted lower body",(x,y,z+.66*s),(width,length,.72*s),body,.24*s))
+ hood_len=p["hood"]*s
+ parent(cube("JAECOO bonnet",(x,y-length*.34,z+1.00*s),(width*.94,hood_len,.25*s),body,.11*s))
+ cabin_len=p["cabin"]*s
+ cabin_y=length*.12
+ parent(cube("JAECOO panoramic cabin",(x,y+cabin_y,z+1.31*s),(width*.80,cabin_len,.76*s),glass,.19*s))
+ parent(cube("JAECOO roof",(x,y+cabin_y,z+1.70*s),(width*.77,cabin_len*.88,.13*s),body,.065*s))
+ # Upright model-specific front identity.
+ front=y-length*.505
+ parent(cube("JAECOO front fascia",(x,front,z+.73*s),(width*.82,.10*s,.48*s),dark,.055*s))
+ if p["grille"]=="closed":
+  parent(cube("J5 EV closed grille panel",(x,front-.058*s,z+.77*s),(width*.43,.035*s,.34*s),body,.035*s))
+  for xx in (-.36,.36):
+   parent(cube("J5 slim signature lamp",(x+xx*s,front-.08*s,z+.98*s),(.48*s,.055*s,.075*s),cyan,.025*s))
+ else:
+  gw=width*(.52 if p["grille"]=="vertical" else .62)
+  parent(cube("JAECOO signature grille",(x,front-.065*s,z+.78*s),(gw,.045*s,.42*s),metal,.035*s))
+  for k in range(p["slats"]):
+   xx=(k-(p["slats"]-1)/2)*gw/max(1,p["slats"]-1)
+   parent(cube("Grille vertical detail",(x+xx,front-.095*s,z+.78*s),(.025*s,.025*s,.34*s),alloy,.008*s))
+  for xx in (-.70,.70):
+   parent(cube("JAECOO LED headlamp",(x+xx*s,front-.08*s,z+1.00*s),(.34*s,.06*s,.09*s),cyan,.025*s))
+ # Bumpers, wheel arches, mirrors and roof rails add SUV-specific silhouette.
+ parent(cube("Front bumper",(x,front+.10*s,z+.42*s),(width*.91,.22*s,.20*s),dark,.055*s))
+ for xx in (-1,1):
+  parent(cube("Side mirror",(x+xx*width*.48,y-length*.12,z+1.24*s),(.20*s,.30*s,.16*s),body,.06*s))
+  parent(cube("Roof rail",(x+xx*width*.34,y+cabin_y,z+1.80*s),(.055*s,cabin_len*.72,.055*s),alloy,.02*s))
+  for yy in (-wheelbase/2,wheelbase/2):
+   wheel_y=y+yy
+   parent(sphere("SUV wheel arch trim",(x+xx*width*.48,wheel_y,z+.48*s),( .10*s,.58*s,.56*s),dark))
+   w=parent(cyl("JAECOO rotating tire",(x+xx*width*.49,wheel_y,z+.47*s),wheel_r,.22*s,rubber,(0,math.pi/2,0)))
+   parent(cyl("Alloy rim",(x+xx*width*.50,wheel_y,z+.47*s),wheel_r*.53,.24*s,alloy,(0,math.pi/2,0)))
    spin(w)
- for xx in (-.67,.67): parent(cube("LED headlight",(x+xx*s,y-2.02*s,z+.82*s),(.36*s,.07*s,.13*s),cyan,.025))
  return root
 def charger_station(x,y):
  cube("SPKLU pedestal",(x,y,1.0),(.9,.75,2.0),charger,.12)
@@ -164,10 +200,10 @@ def charging_scene():
  cube("Charging bay",(3.2,-1.0,.025),(3.2,8,.08),green,.02)
  for y in (-4,0,3): cube("Charging bay marking",(3.2,y,.08),(.12,1.1,.03),white,.01)
  charger_station(4.0,0)
- v=vehicle((2.3,-.3,.15),.72,navy)
+ v=vehicle((2.3,-.3,.15),.72,navy,vehicle_model)
 def driving_scene():
  city_road()
- v=vehicle((0,-2.5,.15),.88,navy)
+ v=vehicle((0,-2.5,.15),.88,navy,vehicle_model)
  keymove(v,"location",[(1,Vector((0,-4,.15))),(frames,Vector((0,4,.15)))])
  # Signal lights change through the shot.
 def light(name,loc,power,color,size):
