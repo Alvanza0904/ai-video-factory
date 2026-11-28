@@ -38,7 +38,7 @@ jobs:
       - name: Install free rendering tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core blender
+          sudo apt-get install -y ffmpeg fonts-dejavu-core blender libegl1 libgl1
           python -m py_compile scripts/blender_3d_scene.py
           mkdir -p /tmp/avf-blender-smoke
           blender -b -t 2 --python scripts/blender_3d_scene.py -- car 24 /tmp/avf-blender-smoke/frame_
