@@ -56,9 +56,6 @@ def cyl(name,loc,radius,depth,material,rotation=(0,0,0),vertices=48):
 def animate_spin(o,axis="Z"):
     o.rotation_euler[2]=0; o.keyframe_insert(data_path="rotation_euler",frame=1)
     o.rotation_euler[2]=math.tau; o.keyframe_insert(data_path="rotation_euler",frame=frames)
-    if o.animation_data:
-        for fc in o.animation_data.action.fcurves:
-            for kp in fc.keyframe_points: kp.interpolation="LINEAR"
 
 def curve(name,points,material,radius=.025):
     c=bpy.data.curves.new(name,"CURVE"); c.dimensions="3D"; c.bevel_depth=radius; c.bevel_resolution=3
@@ -140,8 +137,6 @@ cam.data.lens=52; scene.camera=cam
 cam.location.x=4.8; cam.keyframe_insert(data_path="location",frame=1)
 cam.location.x=3.5; cam.keyframe_insert(data_path="location",frame=frames//2)
 cam.location.x=4.8; cam.keyframe_insert(data_path="location",frame=frames)
-for fc in cam.animation_data.action.fcurves:
-    for kp in fc.keyframe_points: kp.interpolation="BEZIER"
 scene.render.image_settings.file_format="PNG"
 scene.render.film_transparent=False
 scene.camera.data.dof.use_dof=True; scene.camera.data.dof.focus_distance=9; scene.camera.data.dof.aperture_fstop=8
