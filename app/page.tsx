@@ -52,6 +52,7 @@ export default function Home() {
   const [folder, setFolder] = useState<"OMODA" | "JAECOO" | null>(null);
   const [activeJobId, setActiveJobId] = useState("");
   const [assets, setAssets] = useState<VehicleAsset[]>([]);
+  const [assetPreviews, setAssetPreviews] = useState<Record<string, string>>({});
   const [assetBrand, setAssetBrand] = useState<"JAECOO" | "OMODA">("JAECOO");
   const [assetModel, setAssetModel] = useState("J5");
   const [selectedAsset, setSelectedAsset] = useState("");
@@ -139,15 +140,31 @@ export default function Home() {
 
   async function loadAssets(active?: Session) {
     const current = active || session; if (!current) return;
-    try { const response = await authorizedFetch("/api/vehicle-assets/list", {}, current); const data = await response.json() as {assets?:VehicleAsset[];error?:string}; if (!response.ok) throw new Error(data.error || "Aset gagal dimuat."); setAssets(data.assets || []); }
-    catch(error) { setMessage((error as Error).message); }
+    try {
+      const response = await authorizedFetch("/api/vehicle-assets/list", {}, current);
+      const data = await response.json() as {assets?:VehicleAsset[];error?:string};
+      if (!response.ok) throw new Error(data.error || "Aset gagal dimuat.");
+      const nextAssets = data.assets || [];
+      setAssets(nextAssets);
+      const previews = await Promise.all(nextAssets.map(async item => {
+        try {
+          const imageResponse = await authorizedFetch("/api/vehicle-assets/preview?key=" + encodeURIComponent(item.key), {}, current);
+          if (!imageResponse.ok) return null;
+          return [item.key, URL.createObjectURL(await imageResponse.blob())] as const;
+        } catch { return null; }
+      }));
+      setAssetPreviews(old => {
+        Object.values(old).forEach(url => URL.revokeObjectURL(url));
+        return Object.fromEntries(previews.filter((item): item is readonly [string, string] => item !== null));
+      });
+    } catch(error) { setMessage((error as Error).message); }
   }
   async function uploadVehicleAsset(file?: File) {
     if (!file || !session) return;
     if (!["image/jpeg","image/png","image/webp"].includes(file.type)) { setMessage("Gunakan foto JPG, PNG, atau WebP."); return; }
     if (file.size > 10*1024*1024) { setMessage("Ukuran foto maksimal 10 MB."); return; }
     setAssetBusy(true);
-    try { const form=new FormData(); form.append("file",file); form.append("brand",assetBrand); form.append("model",assetModel); const response=await authorizedFetch("/api/vehicle-assets/upload",{method:"POST",body:form},session); const data=await response.json() as {asset?:VehicleAsset;error?:string}; if(!response.ok || !data.asset) throw new Error(data.error || "Upload gagal."); setAssets(old=>[data.asset!,...old]); setSelectedAsset(data.asset.key); setMessage("Foto kendaraan berhasil diunggah."); }
+    try { const form=new FormData(); form.append("file",file); form.append("brand",assetBrand); form.append("model",assetModel); const response=await authorizedFetch("/api/vehicle-assets/upload",{method:"POST",body:form},session); const data=await response.json() as {asset?:VehicleAsset;error?:string}; if(!response.ok || !data.asset) throw new Error(data.error || "Upload gagal."); setAssets(old=>[data.asset!,...old]); setSelectedAsset(data.asset.key); setMessage("Foto kendaraan tersimpan di library dan siap dipakai berulang kali."); await loadAssets(session); }
     catch(error) { setMessage((error as Error).message); } finally { setAssetBusy(false); }
   }
   async function deleteVehicleAsset(key:string) {
@@ -256,7 +273,7 @@ export default function Home() {
         {tab === "assets" && <section className="studio-section">
           <div className="section-head"><div><span className="studio-eyebrow">04 / VEHICLE LIBRARY</span><h2>Aset kendaraan</h2><p>Unggah foto mobil langsung dari galeri HP. Maksimal 10 MB per foto.</p></div><button className="refresh-button" onClick={() => void loadAssets()}><RefreshCw size={16}/> Perbarui</button></div>
           <article className="studio-panel asset-upload-panel"><label>Brand kendaraan</label><div className="brand-picker"><button className={assetBrand==="JAECOO"?"chosen":""} onClick={()=>{setAssetBrand("JAECOO");setAssetModel("J5");}}>JAECOO</button><button className={assetBrand==="OMODA"?"chosen":""} onClick={()=>{setAssetBrand("OMODA");setAssetModel("C5");}}>OMODA</button></div><label>Model</label><select value={assetModel} onChange={e=>setAssetModel(e.target.value)}>{(assetBrand==="JAECOO"?["J5","J7","J7 SHS-P ARDIS","J8 SHS-P ARDIS"]:["C5","C7","E5","O4"]).map(m=><option key={m}>{m}</option>)}</select><label>Foto kendaraan · JPG / PNG / WebP</label><input type="file" accept="image/jpeg,image/png,image/webp" disabled={assetBusy} onChange={e=>{void uploadVehicleAsset(e.target.files?.[0]);e.currentTarget.value="";}}/>{assetBusy&&<p>Mengunggah foto…</p>}</article>
-          <div className="video-grid">{assets.length===0?<div className="empty-state"><Video size={28}/><b>Belum ada foto kendaraan</b><span>Pilih foto mobil dari galeri untuk mulai.</span></div>:assets.map(item=><article className="video-card" key={item.key}><div className="asset-placeholder">{item.brand} · {item.model}</div><h3>{item.filename}</h3><p>{(item.size/1048576).toFixed(1)} MB</p><button className="studio-secondary" onClick={()=>{setBrand(item.brand);setSelectedAsset(item.key);setTab("generate");}}>Pakai untuk video</button><button className="studio-link" onClick={()=>void deleteVehicleAsset(item.key)}>Hapus aset</button></article>)}</div>
+          <div className="video-grid">{assets.length===0?<div className="empty-state"><Video size={28}/><b>Belum ada foto kendaraan</b><span>Pilih foto mobil dari galeri untuk mulai.</span></div>:assets.map(item=><article className="video-card" key={item.key}><div className="asset-placeholder">{assetPreviews[item.key] ? <img src={assetPreviews[item.key]} alt={item.brand + " " + item.model} style={{width:"100%",height:"180px",objectFit:"cover",borderRadius:"12px"}}/> : <span>{item.brand} · {item.model}</span>}</div><h3>{item.filename}</h3><p>{(item.size/1048576).toFixed(1)} MB</p><button className="studio-secondary" onClick={()=>{setBrand(item.brand);setSelectedAsset(item.key);setTab("generate");}}>Pakai untuk video</button><button className="studio-link" onClick={()=>void deleteVehicleAsset(item.key)}>Hapus aset</button></article>)}</div>
         </section>}
 
         {tab === "process" && <section className="studio-section">
