@@ -335,13 +335,29 @@ def draw_frame(scene, idx, total):
             yy=300+k*78+int(math.sin(p*math.pi*3+k)*10)
             d.line((18,yy,95,yy-18),fill=blue,width=3)
             d.line((445,yy+22,520,yy+4),fill=teal,width=3)
-        draw_car(d,270,535,1.20,lime,p*9)
+        if VEHICLE_IMAGE is not None:
+            ref=VEHICLE_IMAGE.copy(); ref.thumbnail((420,235))
+            mask=Image.new("L",ref.size,0); ImageDraw.Draw(mask).rounded_rectangle((0,0,ref.width,ref.height),radius=20,fill=255)
+            x=(W-ref.width)//2; y=420
+            d.rounded_rectangle((x-8,y-8,x+ref.width+8,y+ref.height+8),radius=28,fill="#FFFFFF",outline=teal,width=5)
+            img.paste(ref,(x,y),mask)
+        else:
+            draw_car(d,270,535,1.20,lime,p*9)
         pill((48,292,492,350),"ALVAN  •  SALES JAECOO PALEMBANG",navy,lime,16)
         centered(d,"JAECOO  +  OMODA",650,font(26,True),"#FFFFFF",450)
         rr(d,(48,704,492,770),18,lime)
         centered(d,"KUNJUNGI WEBSITE RESMI",718,font(14,True),navy,420)
         centered(d,"jaecoopalembang.web.id",741,font(17,True),navy,420)
     else: draw_person(d,270,440,p)
+    # Keep the selected real vehicle visible in every explainer scene, not only the car scene.
+    if VEHICLE_IMAGE is not None and v not in ("car","promo"):
+        ref=VEHICLE_IMAGE.copy(); ref.thumbnail((132,92))
+        mask=Image.new("L",ref.size,0); ImageDraw.Draw(mask).rounded_rectangle((0,0,ref.width,ref.height),radius=12,fill=255)
+        x=W-ref.width-22; y=188
+        d.rounded_rectangle((x-5,y-5,x+ref.width+5,y+ref.height+5),radius=16,fill="#FFFFFF",outline=teal,width=3)
+        img.paste(ref,(x,y),mask)
+        rr(d,(x-2,y+ref.height+8,x+ref.width+2,y+ref.height+34),8,navy)
+        centered(d,"UNIT PILIHAN",y+ref.height+12,font(10,True),lime,ref.width-8,max_lines=1)
     words=scene.get("narration","").split()
     chunks=[" ".join(words[i:i+5]) for i in range(0,len(words),5)] or [""]
     weights=[max(1,sum(len(w) for w in chunk.split())) for chunk in chunks]
@@ -533,13 +549,23 @@ def main():
     VEHICLE_IMAGE = None
     if manifest.get("vehicleAssetKey") and os.environ.get("VEHICLE_ASSET_URL"):
         query=urllib.parse.urlencode({"job_id":manifest["jobId"],"user_id":manifest["userId"],"expires":manifest["expires"],"signature":manifest["signature"],"key":manifest["vehicleAssetKey"]})
-        request=urllib.request.Request(os.environ["VEHICLE_ASSET_URL"]+"?"+query)
-        with urllib.request.urlopen(request,timeout=30) as response:
-            suffix=".png" if "png" in response.headers.get("Content-Type","") else ".jpg"
-            image_path=WORK/("vehicle-reference"+suffix)
-            image_path.write_bytes(response.read())
-        VEHICLE_IMAGE=Image.open(image_path).convert("RGB")
-        print("Vehicle photo reference loaded for render.",flush=True)
+        request=urllib.request.Request(os.environ["VEHICLE_ASSET_URL"]+"?"+query,headers={"User-Agent":"AI-Video-Factory-Renderer","Accept":"image/*"})
+        try:
+            with urllib.request.urlopen(request,timeout=45) as response:
+                raw_image=response.read()
+                if len(raw_image)<256: raise RuntimeError("Foto kendaraan kosong atau rusak.")
+                suffix=".png" if "png" in response.headers.get("Content-Type","").lower() else ".jpg"
+                image_path=WORK/("vehicle-reference"+suffix)
+                image_path.write_bytes(raw_image)
+            with Image.open(image_path) as source_image:
+                source_image.verify()
+            VEHICLE_IMAGE=Image.open(image_path).convert("RGB")
+            print(f"Vehicle photo reference loaded for render: {manifest['vehicleAssetKey']}",flush=True)
+        except urllib.error.HTTPError as error:
+            detail=error.read().decode("utf-8",errors="replace")[:800]
+            raise RuntimeError(f"Foto kendaraan gagal diambil (HTTP {error.code}): {detail}") from None
+        except Exception as error:
+            raise RuntimeError("Foto kendaraan gagal diproses: "+str(error)[:500]) from None
     scenes=choose_script(topic,duration)
     # Mandatory branded outro on every generated video.
     scenes.append({
