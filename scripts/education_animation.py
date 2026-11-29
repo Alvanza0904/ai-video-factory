@@ -689,9 +689,9 @@ def main():
     inputs=[]
     for clip in clips: inputs += ["-i",str(clip)]
     filters=[]; current="[0:v]"; accumulated=clip_durations[0]
-    transition_duration=0.68
-    # Rotate directional wipes, radial reveals and dissolves for a more polished rhythm.
-    transitions=["smoothleft","wipeup","circleopen","slideright","fade","radial","wipeleft","circleclose","smoothdown","dissolve","coverleft"]
+    transition_duration=0.82
+    # Keep transitions fluid: gentle dissolves, soft directional movement and restrained circular reveals.
+    transitions=["fade","smoothleft","dissolve","smoothup","fade","smoothright","circleopen","smoothdown","dissolve","circleclose"]
     for i in range(1,len(clips)):
         out=f"[v{i}]"; filters.append(f"{current}[{i}:v]xfade=transition={transitions[(i-1)%len(transitions)]}:duration={transition_duration:.2f}:offset={accumulated-transition_duration:.3f}{out}")
         current=out; accumulated+=clip_durations[i]-transition_duration
