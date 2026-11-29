@@ -343,62 +343,105 @@ def draw_reference_stage(d, scene, p):
         d.rounded_rectangle((42,300,498,620),radius=28,fill="#FFFFFF",outline="#BBD2C8",width=3)
         centered(d,scene.get("title","YUK, KITA BAHAS"),365,font(27,True),navy,410)
 
+def camera_focus(scene, p):
+    """A deliberate wide-to-detail-to-wide camera move for every explainer beat."""
+    visual=scene.get("visual","")
+    anchors={
+      "car":(.53,.84),"threecars":(.50,.82),"hybrid":(.52,.82),"question":(.50,.72),"promo":(.52,.72),
+      "charging":(.29,.55),"ac":(.29,.55),"dc":(.72,.55),
+      "battery":(.50,.50),"chemistry":(.50,.50),"temperature":(.50,.56),
+      "motor":(.50,.74),"energy":(.50,.74),"system":(.50,.55),"parts":(.50,.55),
+      "chart":(.50,.52),"checklist":(.50,.52)
+    }
+    ax,ay=anchors.get(visual,(.50,.55))
+    smooth=lambda x:max(0.0,min(1.0,x))**2*(3-2*max(0.0,min(1.0,x)))
+    if p<.18: zoom=1.0
+    elif p<.48: zoom=1.0+.62*smooth((p-.18)/.30)
+    elif p<.68: zoom=1.62
+    elif p<.94: zoom=1.0+.62*(1.0-smooth((p-.68)/.26))
+    else: zoom=1.0
+    # Slightly move the camera target during the close-up, as if following the detail.
+    drift_x=math.sin(p*math.pi*2)*.025
+    drift_y=math.sin(p*math.pi*2+.7)*.018
+    return zoom,max(0.0,min(1.0,ax+drift_x)),max(0.0,min(1.0,ay+drift_y))
+
+
+def draw_kinetic_text(d, scene, p):
+    """Narration becomes short animated story beats, never a full subtitle sentence."""
+    words=scene.get("narration","").replace("—"," ").replace("…"," ").split()
+    if not words: return
+    # Break into short editorial beats (2-3 words), reveal one at a time.
+    beats=[" ".join(words[i:i+3]).strip(" ,.!?;:") for i in range(0,len(words),3)]
+    beats=[x for x in beats if x]
+    weights=[max(1,len(x.replace(" ",""))) for x in beats]
+    total=sum(weights); cursor=p*total; acc=0; active=0; local=0.0
+    for i,w in enumerate(weights):
+        if cursor<acc+w:
+            active=i; local=(cursor-acc)/w; break
+        acc+=w
+    phrase=beats[active]
+    # Pop-in and drift-out at each word beat boundary.
+    enter=max(0.0,min(1.0,local/.22))
+    ease=1-(1-enter)**3
+    fs=int(24+8*ease)
+    fnt=font(fs,True)
+    box=d.textbbox((0,0),phrase,font=fnt); tw=box[2]-box[0]
+    while tw>460 and fs>20:
+        fs-=1; fnt=font(fs,True); box=d.textbbox((0,0),phrase,font=fnt); tw=box[2]-box[0]
+    x=(W-tw)//2; y=210+int((1-ease)*24)
+    # The word card is a moving callout in the scene, not a persistent subtitle strip.
+    pad_x=18; pad_y=12
+    card=(max(14,x-pad_x),y-pad_y,min(W-14,x+tw+pad_x),y+fs+pad_y)
+    rr(d,(card[0]+3,card[1]+5,card[2]+3,card[3]+5),15,"#B8C8C4")
+    rr(d,card,15,"#FFFDF4",outline="#D4E0D8",width=2)
+    d.text((x,y),phrase,font=fnt,fill="#173746")
+    # A small animated marker sweeps beneath the active phrase.
+    sweep=int((card[2]-card[0])*min(1.0,local/.72))
+    d.rounded_rectangle((card[0]+8,card[3]-5,card[0]+8+sweep,card[3]-1),radius=2,fill="#E2B94F")
+
+
 def draw_frame(scene, idx, total):
-    p=idx/max(1,total-1); ease=lambda x:max(0,min(1,x))**2*(3-2*max(0,min(1,x)))
-    img=Image.new("RGB",(W,H),"#EAF2EF"); d=ImageDraw.Draw(img)
-    navy="#122B3A"; ink="#173746"; teal="#18A6A0"; lime="#C6F36A"; blue="#59C7E8"
-    for j in range(8):
-        x=(j*105-int(p*145))%720-90
-        d.polygon([(x,0),(x+48,0),(x-95,960),(x-143,960)],fill="#E2ECE8")
-    d.rectangle((0,0,W,165),fill=navy)
-    rr(d,(25,22,515,57),12,"#234657")
-    d.text((42,31),"EXPLAINER LAB  /  "+ACTIVE_BRAND,font=font(12,True),fill=lime)
-    title_y=78+int(12*(1-ease(p*3)))
-    centered(d,scene["title"],title_y,font(23,True),"#FFFFFF",460,max_lines=2)
-    v=scene["visual"]
-    def pill(box,label,fill=teal,fg="#FFFFFF",fs=15):
-        rr(d,box,16,fill); x1,y1,x2,y2=box
-        centered(d,label,y1+(y2-y1-fs)//2,font(fs,True),fg,x2-x1-14)
-    def particles(x1,y1,x2,y2,count=9,phase=0):
-        for k in range(count):
-            q=(p*1.7+k/count+phase)%1; x=int(x1+(x2-x1)*q); y=int(y1+(y2-y1)*q); r=3+k%3
-            d.ellipse((x-r,y-r,x+r,y+r),fill=teal,outline="#FFFFFF")
-    def arrow(x1,y1,x2,y2,color=teal,width=7):
-        d.line((x1,y1,x2,y2),fill=color,width=width)
-        ang=math.atan2(y2-y1,x2-x1)
-        d.polygon([(x2,y2),(x2+18*math.cos(ang+2.5),y2+18*math.sin(ang+2.5)),(x2+18*math.cos(ang-2.5),y2+18*math.sin(ang-2.5))],fill=color)
-    def motor(cx,cy,r=110):
-        d.ellipse((cx-r,cy-r,cx+r,cy+r),fill=navy,outline=blue,width=10)
-        d.ellipse((cx-r+22,cy-r+22,cx+r-22,cy+r-22),outline="#D4E7E7",width=8)
-        angle=p*math.pi*10
-        for k in range(8):
-            a=angle+k*math.pi/4
-            d.line((cx+math.cos(a)*25,cy+math.sin(a)*25,cx+math.cos(a)*(r-30),cy+math.sin(a)*(r-30)),fill=lime if k%2==0 else blue,width=12)
-        d.ellipse((cx-25,cy-25,cx+25,cy+25),fill=lime,outline="#FFFFFF",width=4)
-        st=int(p*300); d.arc((cx-r-22,cy-r-22,cx+r+22,cy+r+22),st,st+120,fill=teal,width=9)
-    draw_reference_stage(d,scene,p)
-    words=scene.get("narration","").split()
-    chunks=[" ".join(words[i:i+5]) for i in range(0,len(words),5)] or [""]
-    weights=[max(1,sum(len(w) for w in chunk.split())) for chunk in chunks]
-    total_weight=sum(weights); target=p*total_weight; acc=0; active_chunk=0
-    for ci,weight in enumerate(weights):
-        if target < acc+weight:
-            active_chunk=ci; break
-        acc+=weight
-    cap=caption_lines(chunks[active_chunk],font(17,True),444)
-    panel_y=832; rr(d,(22,808,518,940),18,"#FFFFFF",outline="#C7DAD6",width=2)
-    for line in cap:
-        centered(d,line,panel_y,font(17,True),ink,444,max_lines=1); panel_y+=28
-    d.rounded_rectangle((25,950,515,958),radius=4,fill="#C8D8D4")
-    d.rounded_rectangle((25,950,25+int(490*p),958),radius=4,fill=teal)
-    # A stronger but restrained push-in with two-axis camera drift.
-    push=0.018+0.042*math.sin(p*math.pi)**1.25
-    zoom=1+push; nw,nh=int(W*zoom),int(H*zoom)
-    img=img.resize((nw,nh),Image.Resampling.LANCZOS)
-    drift_x=int(13*math.sin(p*math.pi*2)+7*math.sin(p*math.pi*4))
-    drift_y=int(5*math.sin(p*math.pi*2))
-    ox=(nw-W)//2+drift_x; oy=(nh-H)//2+drift_y
-    return img.crop((max(0,ox),max(0,oy),max(0,ox)+W,max(0,oy)+H))
+    p=idx/max(1,total-1)
+    img=Image.new("RGB",(W,H),"#F3F3E9")
+    d=ImageDraw.Draw(img)
+    navy="#173746"; ink="#173746"; teal="#1C9D8C"; lime="#E7C65B"
+    # A light editorial header like the reference: compact brand cue, animated scene headline.
+    d.rectangle((0,0,W,165),fill="#F7F5EA")
+    rr(d,(22,18,198,46),9,"#E6E1CD")
+    d.text((34,24),"CERITA TEKNOLOGI  /  "+ACTIVE_BRAND,font=font(10,True),fill="#5C665F")
+    title=scene.get("title","")
+    title_words=title.split()
+    title_progress=min(1.0,max(0.0,p/.20))
+    visible=max(1,min(len(title_words),int(math.ceil(len(title_words)*title_progress))))
+    headline=" ".join(title_words[:visible])
+    title_size=30 if len(headline)<25 else 26
+    centered(d,headline,72+int((1-title_progress)*15),font(title_size,True),navy,492,max_lines=2)
+    # Draw the full illustrated scene on its own layer, then physically move the camera into it.
+    stage=Image.new("RGB",(W,H),"#E5EEE9")
+    sd=ImageDraw.Draw(stage)
+    draw_reference_stage(sd,scene,p)
+    stage_crop=stage.crop((0,165,W,808))
+    zoom,ax,ay=camera_focus(scene,p)
+    cw=max(1,int(W/zoom)); ch=max(1,int((808-165)/zoom))
+    cx=ax*W; cy=ay*(808-165)
+    left=max(0,min(W-cw,int(cx-cw/2)))
+    top=max(0,min((808-165)-ch,int(cy-ch/2)))
+    detail=stage_crop.crop((left,top,left+cw,top+ch)).resize((W,808-165),Image.Resampling.LANCZOS)
+    img.paste(detail,(0,165))
+    d=ImageDraw.Draw(img)
+    # Short phrases from the spoken story appear as kinetic typography over the scene.
+    draw_kinetic_text(d,scene,p)
+    # A subtle animated chapter marker replaces the old subtitle/progress panel.
+    d.rounded_rectangle((24,944,516,950),radius=3,fill="#D8DED6")
+    marker_x=24+int(492*p)
+    d.ellipse((marker_x-5,941,marker_x+5,953),fill=teal,outline="#FFFFFF",width=2)
+    # Soft camera drift keeps the overall frame from feeling mechanically static.
+    drift=int(3*math.sin(p*math.pi*2))
+    if drift:
+        shifted=Image.new("RGB",(W,H),"#F3F3E9")
+        shifted.paste(img,(drift,0))
+        img=shifted
+    return img
 
 def make_subtitles(scenes, durations):
     cursor=0.0; lines=[]
