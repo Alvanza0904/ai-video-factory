@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path.cwd()
 WORK = ROOT / "education-work"
 OUT = ROOT / "ai-video-factory-final.mp4"
-W, H, FPS = 540, 960, 24
+W, H, FPS = 540, 960, 30
 MODEL = Path(os.environ.get("PIPER_MODEL", "models/id_ID-news_tts-medium.onnx"))
 ACTIVE_BRAND = "JAECOO"
 VEHICLE_IMAGE = None
