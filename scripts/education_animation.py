@@ -261,6 +261,10 @@ def draw_reference_stage(d, scene, p):
             for wx in (x+35*s,x+116*s):
                 d.ellipse((wx-14*s,y+46*s,wx+14*s,y+74*s),fill="#202A32",outline="#F6F0DE",width=2)
                 d.ellipse((wx-5*s,y+55*s,wx+5*s,y+65*s),fill="#AFC5C8")
+                wheel_angle=p*math.pi*8
+                for spoke in range(4):
+                    ang=wheel_angle+spoke*math.pi/2
+                    d.line((wx,y+60*s,wx+math.cos(ang)*10*s,y+60*s+math.sin(ang)*10*s),fill="#FFFFFF",width=max(1,int(2*s)))
         # Speed streaks and suspension bounce give the vehicles visible momentum.
         for streak in range(7):
             sx=(streak*103-int(p*760))%650-60; sy=680+(streak%3)*28
