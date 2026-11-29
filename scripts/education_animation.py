@@ -116,12 +116,12 @@ def choose_script(topic, duration):
           ("Saat digunakan sehari-hari, hasilnya bisa berbeda tergantung desain sistem, kondisi kendaraan, dan spesifikasinya.", "car", "KONDISI MENENTUKAN"),
           ("Tentu ada batasannya juga. Tidak semua teknologi selalu bekerja di kondisi paling ideal.", "chart", "ADA FAKTOR PEMBATAS"),
           ("Jadi, jangan berhenti di istilahnya saja. Pahami cara kerjanya dan cek spesifikasi resmi sebelum membandingkan.", "checklist", "PERIKSA SUMBER RESMI"),
-          ("Nah, sekarang kamu sudah punya gambaran tentang " + topic + ". Kalau penjelasan ini membantu, simpan dulu videonya, ya.", "question", "SEKARANG SUDAH TAHU")
+          ("Sekarang kamu sudah melihat alurnya dari awal sampai akhir. Bagian mana yang ingin kamu lihat lebih dekat? Tulis di komentar, kita lanjutkan pembahasannya.", "question", "BAGIAN MANA LAGI?")
         ]
     if duration == 30:
         scenes = [scenes[i] for i in (0, 1, 3, 5, 7) if i < len(scenes)]
     elif duration == 45:
-        scenes = scenes[:7]
+        scenes = scenes[:6] + [scenes[-1]]
     return [{"narration": x[0], "visual": x[1], "title": x[2]} for x in scenes]
 
 def font(size, bold=False):
@@ -643,12 +643,7 @@ def main():
         except Exception as error:
             raise RuntimeError("Foto kendaraan gagal diproses: "+str(error)[:500]) from None
     scenes=choose_script(topic,duration)
-    # Mandatory branded outro on every generated video.
-    scenes.append({
-        "narration":"Lagi cari mobil JAECOO atau OMODA di Palembang? Saya Alvan, Sales JAECOO Palembang. Yuk, lihat model dan info terbarunya di jaecoopalembang.web.id. Sampai ketemu!",
-        "visual":"promo",
-        "title":"MAU KENALAN DENGAN JAECOO & OMODA?"
-    })
+    # Each topic already ends with a topic-specific audience CTA; avoid appending the same sales outro to every video.
     print("Narration:", " ".join(x["narration"] for x in scenes),flush=True)
     audio,spoken=neural_voice([x["narration"] for x in scenes])
     clip_durations=[d+.48 for d in spoken]
