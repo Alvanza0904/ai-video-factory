@@ -231,6 +231,99 @@ def draw_person(d, cx, cy, phase):
     d.ellipse((cx+8,cy-75,cx+22,cy-61),fill="#243044")
     d.arc((cx-18,cy-65,cx+18,cy-38),0,180,fill="#8E5148",width=3)
 
+def draw_reference_stage(d, scene, p):
+    """Flat side-scrolling 2D scenes inspired by the supplied reference video."""
+    navy="#263746"; teal="#26A58F"; lime="#F0D45B"; red="#E85C55"; blue="#55A9C9"
+    v=scene.get("visual","")
+    # Every family gets a different set: city road, charging plaza, battery lab, drivetrain or chart.
+    if v in ("car","threecars","hybrid","question","promo"):
+        d.rectangle((0,165,W,650),fill="#DCECF0")
+        for i in range(9):
+            x=i*72-int(p*52)%72; h=130+(i*37)%115
+            d.rectangle((x,650-h,x+58,650),fill=["#C3D8DD","#B8D0D5","#D0E0DF"][i%3])
+            for wy in range(650-h+15,630,25):
+                for wx in range(x+9,x+53,17): d.rectangle((wx,wy,wx+7,wy+9),fill="#F4F2DF")
+        d.rectangle((0,650,W,808),fill="#59636A")
+        for i in range(8):
+            x=(i*100-int(p*420))%720-100
+            d.rounded_rectangle((x,724,x+54,731),radius=3,fill="#F7F3DD")
+        def car(cx,cy,color,s):
+            x=int(cx-75*s); y=int(cy-26*s)
+            d.rounded_rectangle((x,y+17*s,x+150*s,y+53*s),radius=12,fill=color,outline=navy,width=2)
+            d.polygon([(x+25*s,y+18*s),(x+48*s,y-5*s),(x+111*s,y-5*s),(x+132*s,y+18*s)],fill="#F5F1DF",outline=navy)
+            d.polygon([(x+52*s,y),(x+68*s,y),(x+68*s,y+15*s),(x+38*s,y+15*s)],fill="#8EC4D0")
+            d.polygon([(x+75*s,y),(x+108*s,y),(x+124*s,y+15*s),(x+75*s,y+15*s)],fill="#8EC4D0")
+            for wx in (x+35*s,x+116*s):
+                d.ellipse((wx-14*s,y+46*s,wx+14*s,y+74*s),fill="#202A32",outline="#F6F0DE",width=2)
+                d.ellipse((wx-5*s,y+55*s,wx+5*s,y+65*s),fill="#AFC5C8")
+        car(95+(p*360)%560,715,red,.92)
+        if v in ("threecars","hybrid"): car(430-(p*230)%480,675,"#35A99A",.78)
+        if v=="promo": car(270,550,"#35A99A",1.45)
+    elif v in ("charging","ac","dc"):
+        d.rectangle((0,165,W,808),fill="#E5F0E9")
+        for x,col,label in [(92,"#27A78F","AC"),(350,"#287FB4","DC")]:
+            d.rounded_rectangle((x,420,x+92,670),radius=13,fill=col,outline=navy,width=3)
+            d.rounded_rectangle((x+17,445,x+75,500),radius=6,fill="#DDF4E9")
+            d.text((x+28,463),label,font=font(19,True),fill=navy)
+            d.line((x+90,510,x+126,545,x+126,632),fill=navy,width=6)
+        d.rectangle((0,680,W,808),fill="#626C70")
+        for k in range(6):
+            x=(k*110-int(p*260))%650; d.line((x,748,x+48,748),fill="#F6F0D8",width=4)
+        x=32 if v=="ac" else 286
+        d.rounded_rectangle((x,220,x+220,355),radius=18,fill="#FFFFFF",outline=teal,width=3)
+        centered(d,"AC • DI MOBIL" if v=="ac" else "DC • DI STASIUN",244,font(20,True),navy,200)
+        centered(d,"KONVERSI" if v=="ac" else "ARUS LANGSUNG",292,font(17,True),teal,190)
+    elif v in ("battery","chemistry","temperature"):
+        d.rectangle((0,165,W,808),fill="#E9F0E7")
+        d.rounded_rectangle((38,300,502,660),radius=28,fill="#FFFFFF",outline="#B8CFC6",width=4)
+        d.text((68,330),"MODUL BATERAI",font=font(22,True),fill=navy)
+        for row in range(2):
+            for col in range(6):
+                x=70+col*68; y=395+row*105
+                fill="#E8D66A" if v!="temperature" else ("#E88D65" if (col+row)%3==0 else "#6ABCA5")
+                d.rounded_rectangle((x,y,x+50,y+76),radius=9,fill=fill,outline="#344B50",width=2)
+                d.rectangle((x+17,y-7,x+33,y+2),fill="#344B50")
+                if v=="chemistry": d.ellipse((x+17,y+25,x+33,y+41),fill="#FFFFFF")
+        if v=="temperature":
+            d.rounded_rectangle((90,690,450,745),radius=15,fill="#FFFFFF",outline="#C5D6CE",width=2)
+            d.rounded_rectangle((110,710,110+int(300*(.3+.6*p)),725),radius=6,fill="#E98A60")
+    elif v in ("motor","energy","system","parts"):
+        d.rectangle((0,165,W,808),fill="#E6F0F2")
+        for label,x in [("BATERAI",45),("INVERTER",205),("MOTOR",370)]:
+            d.rounded_rectangle((x,360,x+125,490),radius=18,fill="#FFFFFF",outline="#7DBAB3",width=3)
+            centered(d,label,405,font(17,True),navy,110,1)
+        for x in (170,330):
+            d.line((x,425,x+28,425),fill=teal,width=7)
+            d.polygon([(x+28,425),(x+14,415),(x+14,435)],fill=teal)
+            px=x+int((p*45)%28); d.ellipse((px,414,px+16,430),fill=lime,outline=navy,width=1)
+        cx,cy=270,640
+        d.ellipse((cx-100,cy-100,cx+100,cy+100),fill="#2E4856",outline="#FFFFFF",width=5)
+        d.ellipse((cx-68,cy-68,cx+68,cy+68),outline="#8DD3C1",width=13)
+        angle=p*math.pi*4
+        for k in range(8):
+            a=angle+k*math.pi/4
+            d.line((cx+math.cos(a)*20,cy+math.sin(a)*20,cx+math.cos(a)*82,cy+math.sin(a)*82),fill=lime,width=9)
+        d.ellipse((cx-20,cy-20,cx+20,cy+20),fill="#E9F0E7")
+    elif v in ("chart","checklist"):
+        d.rectangle((0,165,W,808),fill="#E7F0ED")
+        d.rounded_rectangle((34,225,506,735),radius=24,fill="#FFFFFF",outline="#C5D9D0",width=3)
+        if v=="chart":
+            d.text((65,260),"PERBANDINGAN",font=font(21,True),fill=navy)
+            for i,(label,color,val) in enumerate([("EFISIENSI",teal,.78),("DAYA",blue,.58),("SUHU","#E6A35B",.38)]):
+                y=365+i*105; d.text((65,y),label,font=font(16,True),fill=navy)
+                d.rounded_rectangle((65,y+34,455,y+62),radius=9,fill="#E8EFEC")
+                d.rounded_rectangle((65,y+34,65+int(390*val*(.75+.25*p)),y+62),radius=9,fill=color)
+        else:
+            for i,label in enumerate(("KENALI KEBUTUHAN","CEK SPESIFIKASI","BANDINGKAN OPSI")):
+                y=315+i*125-int(16*math.sin(p*math.pi*2+i))
+                d.ellipse((75,y,125,y+50),fill=teal)
+                d.line((88,y+25,101,y+38,116,y+12),fill="#FFFFFF",width=5)
+                d.text((150,y+10),label,font=font(16,True),fill=navy)
+    else:
+        d.rectangle((0,165,W,808),fill="#EAF1EC")
+        d.rounded_rectangle((42,300,498,620),radius=28,fill="#FFFFFF",outline="#BBD2C8",width=3)
+        centered(d,scene.get("title","YUK, KITA BAHAS"),365,font(27,True),navy,410)
+
 def draw_frame(scene, idx, total):
     p=idx/max(1,total-1); ease=lambda x:max(0,min(1,x))**2*(3-2*max(0,min(1,x)))
     img=Image.new("RGB",(W,H),"#EAF2EF"); d=ImageDraw.Draw(img)
@@ -264,100 +357,7 @@ def draw_frame(scene, idx, total):
             d.line((cx+math.cos(a)*25,cy+math.sin(a)*25,cx+math.cos(a)*(r-30),cy+math.sin(a)*(r-30)),fill=lime if k%2==0 else blue,width=12)
         d.ellipse((cx-25,cy-25,cx+25,cy+25),fill=lime,outline="#FFFFFF",width=4)
         st=int(p*300); d.arc((cx-r-22,cy-r-22,cx+r+22,cy+r+22),st,st+120,fill=teal,width=9)
-    # Each visual family gets its own composition and continuous action.
-    if v in ("car","threecars","hybrid"):
-        d.rectangle((0,640,W,735),fill="#C5D3D0")
-        for k in range(8):
-            x=(k*105-int(p*340))%680-70; d.rounded_rectangle((x,680,x+55,689),radius=4,fill="#FFFFFF")
-        shift=int(-100+200*ease(p)); bounce=int(5*math.sin(p*math.pi*8))
-        if VEHICLE_IMAGE is not None and v == "car":
-            ref=VEHICLE_IMAGE.copy(); ref.thumbnail((440,300))
-            mask=Image.new("L",ref.size,0); ImageDraw.Draw(mask).rounded_rectangle((0,0,ref.width,ref.height),radius=22,fill=255)
-            x=(W-ref.width)//2; y=390+int((1-ease(p))*25)
-            d.rounded_rectangle((x-8,y-8,x+ref.width+8,y+ref.height+8),radius=28,fill="#FFFFFF",outline=teal,width=5)
-            img.paste(ref,(x,y),mask)
-            pill((65,735,475,790),ACTIVE_BRAND+" • FOTO KENDARAAN",navy,lime,16)
-        else:
-            draw_car(d,270+shift,520+bounce,1.22,lime,p*11)
-        for k in range(6):
-            x=25+k*23+int(p*100)%30; d.line((x,475,x+18,475),fill=teal,width=4)
-        if v=="threecars":
-            for j,label in enumerate(("BEV","HEV","PHEV")): pill((28+j*165,735,178+j*165,790),label,teal,"#FFFFFF",17)
-        else:
-            pill((65,735,475,790),"TORSI  •  AKSELERASI  •  GERAK",navy,lime,16)
-        if v=="hybrid": particles(70,700,470,700,12)
-    elif v in ("battery","charging","temperature","chemistry"):
-        bx,by=85,340; rr(d,(bx,by,bx+370,by+235),30,navy,outline="#FFFFFF",width=6)
-        rr(d,(bx+370,by+75,bx+397,by+160),10,navy)
-        for k in range(7):
-            cx=bx+18+k*48; lit=ease(p*1.35-k*.13)>0.12
-            rr(d,(cx,by+20,cx+39,by+215),10,lime if lit else "#365A63")
-            if lit: d.ellipse((cx+12,by+70,cx+27,by+85),fill="#FFFFFF")
-        if v=="charging":
-            arrow(30,455,bx-5,455,blue,10); pill((95,640,445,700),"DAYA MASUK KE BATERAI",teal)
-        elif v=="temperature":
-            for k in range(5):
-                yy=660-k*25-int(16*math.sin(p*math.pi*4+k)); d.arc((185+k*7,yy,355-k*7,yy+55),190,350,fill="#F08C65",width=7)
-            pill((95,740,445,800),"PANTAU SUHU SEL",navy,lime)
-        else: pill((85,640,455,700),"ENERGI TERSIMPAN DI DALAM SEL",navy,lime,15)
-    elif v in ("motor","energy","ac","dc","system","parts"):
-        y=330
-        for box,label,sub in [((22,y,164,y+115),"BATERAI","ARUS DC"),((177,y,363,y+115),"INVERTER","KONTROL"),((376,y,518,y+115),"MOTOR","PUTARAN")]:
-            pill(box,label,navy,lime,15); x1,y1,x2,y2=box; centered(d,sub,y1+68,font(12,True),"#D6E6E5",x2-x1-12)
-        particles(164,y+55,177,y+55,5); particles(363,y+55,376,y+55,5,.4); arrow(165,y+140,375,y+140)
-        if v in ("motor","energy"):
-            motor(270,650); pill((72,735,468,790),"ROTOR BERPUTAR  •  TORSI",navy,lime,16)
-        elif v=="ac":
-            for k in range(3):
-                pts=[(xx,620+k*48+int(math.sin(xx/475*math.pi*5-p*math.pi*9)*22)) for xx in range(35,510,4)]
-                d.line(pts,fill=teal if k==0 else blue,width=5)
-            pill((100,735,440,790),"ARUS BOLAK-BALIK",navy,lime,16)
-        elif v=="dc":
-            for k in range(9):
-                xx=42+k*54; h=45+int(70*ease(p*1.5-k*.09)); d.rounded_rectangle((xx,790-h,xx+27,790),radius=6,fill=teal)
-            pill((85,735,455,790),"ARUS SEARAH",navy,lime,16)
-        else: pill((80,620,460,690),"KONTROL DAYA MENYESUAIKAN TENAGA",navy,lime,14)
-    elif v=="question":
-        draw_person(d,270,440,p); pulse=int(8*math.sin(p*math.pi*5))
-        rr(d,(40,675+pulse,500,770+pulse),26,navy,outline=teal,width=4)
-        centered(d,"KOK BISA?  •  YUK, KITA BEDAH!",705+pulse,font(19,True),lime,430)
-    elif v=="chart":
-        for j,label in enumerate(("ENERGI","EFISIENSI","KONDISI")):
-            x=65+j*145; base=740; h=int(55+145*ease(p*1.6-j*.18))
-            rr(d,(x,base-h,x+80,base),12,teal if j==1 else navy); centered(d,label,base+17,font(12,True),ink,100)
-        centered(d,"FAKTOR YANG MEMPENGARUHI",765,font(16,True),ink,450)
-    elif v=="checklist":
-        for j,label in enumerate(("KENALI TEKNOLOGINYA","CEK SPESIFIKASI","PAHAMI KEBUTUHAN")):
-            y=355+j*135; slide=int(70*(1-ease(p*4-j*.12)))
-            rr(d,(50+slide,y,490+slide,y+82),20,navy,outline=teal,width=3)
-            d.ellipse((72+slide,y+23,116+slide,y+59),fill=lime)
-            d.line((82+slide,y+41,92+slide,y+50,108+slide,y+31),fill=navy,width=5)
-            d.text((137+slide,y+29),label,font=font(15,True),fill="#FFFFFF")
-    elif v=="promo":
-        # High-energy branded end card with SUV, animated light streaks and confetti.
-        d.rectangle((0,250,W,790),fill="#102B3B")
-        for k in range(14):
-            q=(p*1.6+k/14)%1
-            xx=int(q*W); yy=285+(k*37)%430
-            rr(d,(xx,yy,xx+5,yy+5),3,lime if k%3 else blue)
-        for k in range(5):
-            yy=300+k*78+int(math.sin(p*math.pi*3+k)*10)
-            d.line((18,yy,95,yy-18),fill=blue,width=3)
-            d.line((445,yy+22,520,yy+4),fill=teal,width=3)
-        if VEHICLE_IMAGE is not None:
-            ref=VEHICLE_IMAGE.copy(); ref.thumbnail((420,235))
-            mask=Image.new("L",ref.size,0); ImageDraw.Draw(mask).rounded_rectangle((0,0,ref.width,ref.height),radius=20,fill=255)
-            x=(W-ref.width)//2; y=420
-            d.rounded_rectangle((x-8,y-8,x+ref.width+8,y+ref.height+8),radius=28,fill="#FFFFFF",outline=teal,width=5)
-            img.paste(ref,(x,y),mask)
-        else:
-            draw_car(d,270,535,1.20,lime,p*9)
-        pill((48,292,492,350),"ALVAN  •  SALES JAECOO PALEMBANG",navy,lime,16)
-        centered(d,"JAECOO  +  OMODA",650,font(26,True),"#FFFFFF",450)
-        rr(d,(48,704,492,770),18,lime)
-        centered(d,"KUNJUNGI WEBSITE RESMI",718,font(14,True),navy,420)
-        centered(d,"jaecoopalembang.web.id",741,font(17,True),navy,420)
-    else: draw_person(d,270,440,p)
+    draw_reference_stage(d,scene,p)
     words=scene.get("narration","").split()
     chunks=[" ".join(words[i:i+5]) for i in range(0,len(words),5)] or [""]
     weights=[max(1,sum(len(w) for w in chunk.split())) for chunk in chunks]
