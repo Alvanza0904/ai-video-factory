@@ -15,6 +15,7 @@ BLENDER_FRAME_DIR = None
 # Render a small set of 3D keyframes and reuse them across the full timeline.
 # This preserves the procedural 3D look without hundreds of slow CPU renders.
 BLENDER_RENDER_FRAMES = 24
+BLENDER_FRAME_COUNT = 0
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
@@ -382,7 +383,7 @@ def draw_frame(scene, idx, total):
     d.rounded_rectangle((25,950,25+int(490*p),958),radius=4,fill=teal)
     # Blend a real-time rendered 3D Blender scene beneath the typography and captions.
     if BLENDER_FRAME_DIR is not None:
-        render_index = min(BLENDER_RENDER_FRAMES, max(1, idx + 1))
+        render_index = min(BLENDER_FRAME_COUNT, max(1, idx + 1))
         background_path=Path(BLENDER_FRAME_DIR)/f"frame_{render_index:04d}.png"
         if background_path.exists():
             with Image.open(background_path) as source:
@@ -597,7 +598,7 @@ def main():
     print(f"Neural voice {sum(spoken):.2f}s; edited video {total_video:.2f}s",flush=True)
     make_subtitles(scenes,spoken)
     clips=[]
-    global BLENDER_FRAME_DIR, BLENDER_RENDER_FRAMES
+    global BLENDER_FRAME_DIR, BLENDER_RENDER_FRAMES, BLENDER_FRAME_COUNT
     blender_bin=shutil.which("blender") if os.environ.get("AVF_DISABLE_BLENDER")!="1" else None
     blender_script=Path(__file__).with_name("blender_3d_scene.py")
     for n,(scene,seconds) in enumerate(zip(scenes,clip_durations),1):
@@ -620,7 +621,7 @@ def main():
                     smooth_count=len(list(smooth_dir.glob("frame_*.png")))
                     if smooth_count < frames:
                         raise RuntimeError(f"Motion interpolation incomplete: {smooth_count}/{frames} frames")
-                    BLENDER_RENDER_FRAMES = frames
+                    BLENDER_FRAME_COUNT = frames
                     BLENDER_FRAME_DIR=smooth_dir
                     print(f"Blender 3D: {render_frames} keyframes motion-interpolated to {frames} smooth frames",flush=True)
                 else:
