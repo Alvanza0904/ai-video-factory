@@ -22,53 +22,53 @@ BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 TOPICS = {
  "regenerative braking": [
   ("Bayangin, saat mobil listrik melambat, sebagian energi geraknya ternyata masih bisa dimanfaatkan lagi. Kok bisa?", "car", "ENERGI SAAT REM, KE MANA?"),
-  ("Di sinilah regenerative braking bekerja. Begitu kamu lepas pedal gas atau mulai mengerem, motor listrik bisa berubah tugas jadi generator.", "motor", "MOTOR JADI GENERATOR"),
-  ("Roda yang masih berputar memutar motor. Proses ini menghasilkan energi listrik, bukan sekadar membuang energi menjadi panas.", "energy", "GERAK JADI LISTRIK"),
-  ("Listrik yang dihasilkan kemudian diatur sistem kendaraan, lalu dialirkan kembali untuk mengisi baterai.", "battery", "KEMBALI KE BATERAI"),
-  ("Efeknya terasa saat perjalanan stop-and-go, karena sebagian energi yang biasanya terbuang bisa dipulihkan.", "car", "MEMBANTU EFISIENSI"),
-  ("Tapi ingat, energi tidak kembali seratus persen. Tetap ada kehilangan karena panas dan hambatan.", "temperature", "BUKAN ENERGI GRATIS"),
+  ("Nah, di sini regenerative braking mulai bekerja. Saat kamu melepas pedal gas atau mengerem, motor listrik bisa beralih fungsi menjadi generator.", "motor", "MOTOR JADI GENERATOR"),
+  ("Roda yang masih berputar ikut memutar motor. Dari proses itu, energi gerak diubah menjadi listrik, jadi tidak semuanya terbuang sebagai panas.", "energy", "GERAK JADI LISTRIK"),
+  ("Listrik tadi kemudian diatur oleh sistem kendaraan, lalu sebagian dialirkan kembali ke baterai. Jadi, ada energi yang bisa dimanfaatkan lagi.", "battery", "KEMBALI KE BATERAI"),
+  ("Manfaatnya paling terasa saat kondisi jalan sering macet atau stop-and-go. Setiap kali mobil melambat, ada peluang untuk memulihkan sebagian energi.", "car", "MEMBANTU EFISIENSI"),
+  ("Tapi jangan bayangkan baterainya langsung terisi penuh, ya. Energi yang kembali tetap sebagian, karena ada yang hilang sebagai panas dan hambatan.", "temperature", "BUKAN ENERGI GRATIS"),
   ("Jumlah energi yang pulih dipengaruhi kecepatan, kondisi baterai, jalan, dan pengaturan pengereman.", "chart", "HASILNYA BISA BERBEDA"),
   ("Jadi, regenerative braking membantu efisiensi dan memberi deselerasi yang bisa diatur. Menarik, kan?", "energy", "SEKARANG KAMU TAHU")
  ],
  "baterai lfp": [
-  ("Sering dengar istilah baterai LFP, tapi masih bingung maksudnya? Santai, kita bahas pelan-pelan.", "battery", "KENAPA BATERAI LFP?"),
-  ("LFP adalah singkatan lithium iron phosphate. Material utamanya terdiri dari lithium, besi, dan fosfat.", "chemistry", "LITHIUM • BESI • FOSFAT"),
-  ("Salah satu karakter menariknya adalah stabilitas termal yang baik. Ini penting untuk pengelolaan panas baterai.", "temperature", "STABILITAS TERMAL"),
-  ("LFP juga dikenal punya potensi umur siklus yang panjang, tergantung desain sel dan cara penggunaannya.", "chart", "UMUR SIKLUS"),
-  ("Di sisi lain, kepadatan energinya umumnya lebih rendah dibanding beberapa kimia baterai lain. Jadi bobot dan ukuran perlu dihitung.", "battery", "ADA PLUS DAN MINUS"),
+  ("Pernah dengar baterai LFP, tapi belum benar-benar tahu apa artinya? Tenang, kita kenali dari dasarnya dulu.", "battery", "KENAPA BATERAI LFP?"),
+  ("LFP itu singkatan dari lithium iron phosphate. Sederhananya, baterai ini memakai material lithium, besi, dan fosfat.", "chemistry", "LITHIUM • BESI • FOSFAT"),
+  ("Salah satu kelebihannya, LFP dikenal punya stabilitas panas yang baik. Ini membantu sistem baterai mengelola suhu saat digunakan.", "temperature", "STABILITAS TERMAL"),
+  ("LFP juga berpotensi punya umur siklus yang panjang. Tapi hasil akhirnya tetap bergantung pada kualitas sel dan cara baterai dirawat.", "chart", "UMUR SIKLUS"),
+  ("Ada komprominya juga. Kepadatan energi LFP umumnya lebih rendah dari beberapa jenis baterai lain, jadi ukuran dan bobot paket baterainya perlu diperhitungkan.", "battery", "ADA PLUS DAN MINUS"),
   ("Kinerja baterai tetap dipengaruhi suhu, sistem pendingin, pola pengisian, dan battery management system.", "charging", "BMS IKUT BERPERAN"),
   ("Karena itu, jangan menilai mobil listrik dari jenis baterainya saja. Lihat kapasitas, garansi, jarak tempuh, dan spesifikasi resminya.", "checklist", "CEK MENYELURUH"),
   ("Nah, sekarang kamu punya gambaran dasar tentang LFP. Simpan video ini kalau penjelasannya bermanfaat.", "question", "PAHAM LFP LEBIH MUDAH")
  ],
  "bev hev phev": [
-  ("BEV, HEV, PHEV. Namanya mirip banget, ya? Tapi jangan ketuker, karena cara kerjanya beda.", "threecars", "TIGA JENIS, TIGA CARA"),
-  ("Kita mulai dari BEV. Ini mobil listrik murni: motor listrik menggerakkan roda dan baterai jadi sumber energi utama.", "battery", "BEV • LISTRIK MURNI"),
+  ("BEV, HEV, dan PHEV. Singkatannya mirip, jadi wajar kalau sering tertukar. Padahal, cara kerja ketiganya cukup berbeda.", "threecars", "TIGA JENIS, TIGA CARA"),
+  ("Kita mulai dari BEV. Ini mobil listrik murni, jadi roda digerakkan motor listrik dan sumber energinya berasal dari baterai.", "battery", "BEV • LISTRIK MURNI"),
   ("Karena tidak memakai mesin bensin sebagai penggerak, BEV perlu diisi dari sumber listrik eksternal.", "charging", "BEV DIISI DARI LUAR"),
-  ("Berikutnya HEV. Mobil ini menggabungkan mesin bensin dan motor listrik. Baterainya umumnya terisi saat berkendara dan mengerem.", "hybrid", "HEV • HYBRID"),
-  ("Nah, PHEV juga menggabungkan mesin dan motor listrik. Bedanya, baterainya bisa diisi dari colokan listrik.", "charging", "PHEV • PLUG-IN HYBRID"),
+  ("Berikutnya HEV. Mobil ini menggabungkan mesin bensin dengan motor listrik. Baterainya biasanya mendapat energi saat mobil berjalan atau ketika pengereman regeneratif bekerja.", "hybrid", "HEV • HYBRID"),
+  ("Kalau PHEV, konsepnya mirip HEV karena sama-sama punya mesin dan motor listrik. Bedanya, baterainya juga bisa diisi langsung dari sumber listrik eksternal.", "charging", "PHEV • PLUG-IN HYBRID"),
   ("Cara gampang mengingatnya: BEV listrik murni, HEV hybrid, dan PHEV hybrid yang bisa di-charge dari luar.", "threecars", "INGAT PERBEDAANNYA"),
   ("Pilihan terbaik bergantung pada rutinitas, akses charging, dan jarak perjalanan harian kamu.", "chart", "SESUAIKAN RUTINITAS"),
   ("Jadi, jangan cuma lihat namanya. Pahami sistem tenaga dan cek spesifikasi model yang ingin kamu pilih.", "checklist", "PILIH DENGAN PAHAM")
  ],
  "ac dc charging": [
-  ("Mau nge-charge mobil listrik? Eits, AC dan DC itu beda, lho. Yuk, lihat bedanya biar nggak salah pilih.", "charging", "AC VS DC CHARGING"),
-  ("AC adalah arus bolak-balik. Listrik masuk ke mobil, lalu onboard charger mengubahnya menjadi arus searah untuk baterai.", "ac", "AC • KONVERSI DI MOBIL"),
+  ("Saat mengisi mobil listrik, kamu mungkin sering melihat pilihan AC dan DC. Kelihatannya mirip, tapi proses di baliknya berbeda. Yuk, kita lihat.", "charging", "AC VS DC CHARGING"),
+  ("Pada charging AC, listrik bolak-balik masuk ke mobil. Setelah itu, onboard charger di dalam kendaraan mengubahnya menjadi arus searah untuk baterai.", "ac", "AC • KONVERSI DI MOBIL"),
   ("Karena konversi dilakukan di dalam kendaraan, kecepatan AC dibatasi kemampuan onboard charger.", "battery", "BATAS ONBOARD CHARGER"),
-  ("Pada DC, konversi utama sudah dilakukan di stasiun pengisian. Listrik searah kemudian disalurkan ke baterai.", "dc", "DC • KONVERSI DI STASIUN"),
+  ("Sementara pada charging DC, proses konversi utamanya dilakukan di stasiun pengisian. Listrik searah kemudian disalurkan ke baterai.", "dc", "DC • KONVERSI DI STASIUN"),
   ("Itulah sebabnya DC fast charging umumnya menawarkan daya lebih tinggi dan waktu pengisian lebih singkat.", "charging", "DC FAST CHARGING"),
   ("Tapi mobil tidak selalu menerima daya maksimum. Suhu baterai dan persentase isi ikut berpengaruh.", "temperature", "DAYA BISA BERUBAH"),
   ("Jadi, cek kemampuan AC dan DC mobil, konektor, serta batas daya yang didukung sebelum mengisi.", "checklist", "CEK KOMPATIBILITAS"),
   ("Sekarang bedanya lebih jelas, kan? AC dan DC sama-sama berguna, tinggal sesuaikan dengan kebutuhan.", "question", "PILIH SESUAI KEBUTUHAN")
  ],
  "motor listrik": [
-  ("Pernah kepikiran nggak, mobil listrik bisa jalan tanpa mesin bensin? Terus, siapa yang muterin rodanya? Nah, kita ikuti alurnya!", "car", "RAHASIA DI BALIK RODA"),
+  ("Pernah penasaran bagaimana mobil listrik bisa melaju tanpa mesin bensin? Sebenarnya, ada beberapa komponen yang bekerja bareng. Kita ikuti alurnya, ya!", "car", "RAHASIA DI BALIK RODA"),
   ("Pertama, ada baterai. Anggap saja ini tempat menyimpan energi. Listrik yang keluar berbentuk arus searah alias DC.", "battery", "1 • BATERAI MENYIMPAN"),
-  ("Begitu pedal gas kamu injak, sistem kontrol langsung membaca: mobil butuh tenaga seberapa besar, nih?", "system", "2 • KONTROL DAYA"),
+  ("Saat kamu menekan pedal gas, sistem kontrol membaca seberapa besar tenaga yang dibutuhkan. Dari sinilah aliran daya mulai diatur.", "system", "2 • KONTROL DAYA"),
   ("Lalu listrik masuk ke inverter. Tugasnya mengatur aliran listrik supaya cocok dengan kebutuhan motor. Jadi, bukan asal kirim, ya.", "motor", "3 • INVERTER MENGATUR ARUS"),
-  ("Nah, ini bagian serunya! Motor mengubah energi listrik jadi putaran. Putaran itu menghasilkan torsi yang nantinya bikin roda bergerak.", "energy", "4 • MOTOR MEMUTAR RODA"),
+  ("Nah, ini bagian utamanya. Motor listrik mengubah energi listrik menjadi putaran. Putaran inilah yang menghasilkan torsi untuk menggerakkan roda.", "energy", "4 • MOTOR MEMUTAR RODA"),
   ("Putaran motor diteruskan ke roda lewat sistem reduksi gear. Makanya, respons awal mobil listrik bisa terasa spontan.", "car", "5 • RODA BERGERAK"),
   ("Terus ada bonusnya. Saat mobil melambat, motor bisa berubah fungsi jadi generator dan mengirim sebagian energi kembali ke baterai.", "energy", "BONUS • ENERGI DIPULIHKAN"),
-  ("Jadi gampangnya: baterai, kontrol daya, inverter, motor, lalu roda. Sekarang kebayang, kan, gimana mobil listrik bisa melaju?", "checklist", "BATERAI → RODA")
+  ("Jadi alurnya begini: baterai menyimpan energi, kontrol dan inverter mengaturnya, motor menghasilkan putaran, lalu roda bergerak. Sekarang lebih kebayang, kan?", "checklist", "BATERAI → RODA")
  ]
 }
 
@@ -109,14 +109,14 @@ def choose_script(topic, duration):
         scenes = TOPICS["motor listrik"]
     else:
         scenes = [
-          ("Pernah penasaran bagaimana " + topic + " bekerja? Ada hal menarik yang sering terlewat. Yuk, kita lihat.", "question", "ADA YANG MENARIK DI SINI"),
-          ("Pertama, kenali dulu komponen utama. Setiap bagian punya tugas yang berbeda.", "parts", "KENALI KOMPONENNYA"),
-          ("Setelah itu, lihat bagaimana energi atau informasi mengalir dari satu bagian ke bagian berikutnya.", "system", "IKUTI ALURNYA"),
-          ("Perhatikan hubungan antarbagian. Satu komponen memberi masukan, bagian lain merespons.", "motor", "SEMUA SALING TERHUBUNG"),
-          ("Dalam penggunaan nyata, hasilnya dipengaruhi desain, kondisi, dan spesifikasi kendaraan.", "car", "KONDISI MENENTUKAN"),
-          ("Ada juga batasan yang perlu dipahami. Tidak semua teknologi bekerja maksimal di setiap situasi.", "chart", "ADA FAKTOR PEMBATAS"),
-          ("Jadi, periksa cara kerja dan spesifikasi dari sumber resmi sebelum mengambil kesimpulan.", "checklist", "PERIKSA SUMBER RESMI"),
-          ("Sekarang kamu punya gambaran dasar tentang " + topic + ". Simpan video ini untuk mengingat penjelasannya.", "question", "SEKARANG SUDAH TAHU")
+          ("Pernah bertanya-tanya bagaimana " + topic + " bekerja? Daripada cuma menebak, yuk kita lihat prosesnya satu per satu.", "question", "ADA YANG MENARIK DI SINI"),
+          ("Pertama, kita kenali dulu bagian-bagian utamanya. Masing-masing punya tugas, dan semuanya saling terhubung.", "parts", "KENALI KOMPONENNYA"),
+          ("Sekarang ikuti alurnya. Perhatikan bagaimana energi atau sinyal berpindah dari satu komponen ke komponen berikutnya.", "system", "IKUTI ALURNYA"),
+          ("Menariknya, satu bagian tidak bekerja sendirian. Ada yang memberi masukan, lalu komponen lain merespons sesuai kebutuhan.", "motor", "SEMUA SALING TERHUBUNG"),
+          ("Saat digunakan sehari-hari, hasilnya bisa berbeda tergantung desain sistem, kondisi kendaraan, dan spesifikasinya.", "car", "KONDISI MENENTUKAN"),
+          ("Tentu ada batasannya juga. Tidak semua teknologi selalu bekerja di kondisi paling ideal.", "chart", "ADA FAKTOR PEMBATAS"),
+          ("Jadi, jangan berhenti di istilahnya saja. Pahami cara kerjanya dan cek spesifikasi resmi sebelum membandingkan.", "checklist", "PERIKSA SUMBER RESMI"),
+          ("Nah, sekarang kamu sudah punya gambaran tentang " + topic + ". Kalau penjelasan ini membantu, simpan dulu videonya, ya.", "question", "SEKARANG SUDAH TAHU")
         ]
     if duration == 30:
         scenes = [scenes[i] for i in (0, 1, 3, 5, 7) if i < len(scenes)]
