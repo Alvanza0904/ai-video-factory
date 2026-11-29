@@ -21,54 +21,54 @@ BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 TOPICS = {
  "regenerative braking": [
-  ("Bayangin, saat mobil listrik melambat, sebagian energi geraknya ternyata masih bisa dimanfaatkan lagi. Kok bisa?", "car", "ENERGI SAAT REM, KE MANA?"),
-  ("Nah, di sini regenerative braking mulai bekerja. Saat kamu melepas pedal gas atau mengerem, motor listrik bisa beralih fungsi menjadi generator.", "motor", "MOTOR JADI GENERATOR"),
-  ("Roda yang masih berputar ikut memutar motor. Dari proses itu, energi gerak diubah menjadi listrik, jadi tidak semuanya terbuang sebagai panas.", "energy", "GERAK JADI LISTRIK"),
-  ("Listrik tadi kemudian diatur oleh sistem kendaraan, lalu sebagian dialirkan kembali ke baterai. Jadi, ada energi yang bisa dimanfaatkan lagi.", "battery", "KEMBALI KE BATERAI"),
-  ("Manfaatnya paling terasa saat kondisi jalan sering macet atau stop-and-go. Setiap kali mobil melambat, ada peluang untuk memulihkan sebagian energi.", "car", "MEMBANTU EFISIENSI"),
-  ("Tapi jangan bayangkan baterainya langsung terisi penuh, ya. Energi yang kembali tetap sebagian, karena ada yang hilang sebagai panas dan hambatan.", "temperature", "BUKAN ENERGI GRATIS"),
-  ("Jumlah energi yang pulih dipengaruhi kecepatan, kondisi baterai, jalan, dan pengaturan pengereman.", "chart", "HASILNYA BISA BERBEDA"),
-  ("Jadi, regenerative braking membantu efisiensi dan memberi deselerasi yang bisa diatur. Menarik, kan?", "energy", "SEKARANG KAMU TAHU")
+  ("Setiap kali mobil listrik melambat, ada energi gerak yang sebenarnya belum habis. Tapi ke mana energi itu pergi? Ternyata, sebagian bisa diambil kembali.", "car", "ENERGI SAAT REM, KE MANA?"),
+  ("Coba bayangkan roda masih berputar, sementara kamu mulai melepas pedal gas atau mengerem. Di momen inilah motor listrik bisa berganti peran.", "motor", "MOTOR JADI GENERATOR"),
+  ("Alih-alih hanya memakai listrik untuk memutar roda, motor kini bekerja seperti generator. Putaran roda mendorong motor dan menghasilkan energi listrik.", "energy", "GERAK JADI LISTRIK"),
+  ("Listrik yang dihasilkan tidak asal dimasukkan ke baterai. Inverter dan sistem kontrol mengatur arusnya, lalu baterai menerima energi sesuai kondisi yang diizinkan.", "battery", "KEMBALI KE BATERAI"),
+  ("Karena itu, efeknya bisa terasa saat lalu lintas stop-and-go. Mobil sering melambat, dan sistem punya lebih banyak kesempatan memulihkan sebagian energi.", "car", "MEMBANTU EFISIENSI"),
+  ("Tapi jangan salah paham: energi tidak kembali seratus persen. Sebagian tetap hilang sebagai panas dan hambatan. Regenerative braking bukan energi gratis.", "temperature", "BUKAN ENERGI GRATIS"),
+  ("Lalu, seberapa banyak yang bisa pulih? Itu dipengaruhi kecepatan, suhu, kondisi baterai, kemiringan jalan, dan setelan pengereman. Jadi hasilnya tidak selalu sama.", "chart", "HASILNYA BISA BERBEDA"),
+  ("Lain kali saat mobil listrik melambat, ingat: sebagian geraknya bisa berubah menjadi listrik. Teknologi EV apa lagi yang masih bikin kamu penasaran? Tulis di komentar, kita bedah berikutnya.", "energy", "SEKARANG KAMU TAHU")
  ],
  "baterai lfp": [
-  ("Pernah dengar baterai LFP, tapi belum benar-benar tahu apa artinya? Tenang, kita kenali dari dasarnya dulu.", "battery", "KENAPA BATERAI LFP?"),
-  ("LFP itu singkatan dari lithium iron phosphate. Sederhananya, baterai ini memakai material lithium, besi, dan fosfat.", "chemistry", "LITHIUM • BESI • FOSFAT"),
-  ("Salah satu kelebihannya, LFP dikenal punya stabilitas panas yang baik. Ini membantu sistem baterai mengelola suhu saat digunakan.", "temperature", "STABILITAS TERMAL"),
-  ("LFP juga berpotensi punya umur siklus yang panjang. Tapi hasil akhirnya tetap bergantung pada kualitas sel dan cara baterai dirawat.", "chart", "UMUR SIKLUS"),
-  ("Ada komprominya juga. Kepadatan energi LFP umumnya lebih rendah dari beberapa jenis baterai lain, jadi ukuran dan bobot paket baterainya perlu diperhitungkan.", "battery", "ADA PLUS DAN MINUS"),
-  ("Kinerja baterai tetap dipengaruhi suhu, sistem pendingin, pola pengisian, dan battery management system.", "charging", "BMS IKUT BERPERAN"),
-  ("Karena itu, jangan menilai mobil listrik dari jenis baterainya saja. Lihat kapasitas, garansi, jarak tempuh, dan spesifikasi resminya.", "checklist", "CEK MENYELURUH"),
-  ("Nah, sekarang kamu punya gambaran dasar tentang LFP. Simpan video ini kalau penjelasannya bermanfaat.", "question", "PAHAM LFP LEBIH MUDAH")
+  ("Dua mobil sama-sama listrik, tapi karakter baterainya bisa berbeda. Salah satu nama yang sering muncul adalah LFP. Apa yang membuatnya menarik?", "battery", "KENAPA BATERAI LFP?"),
+  ("Pertama, LFP bukan nama merek. Ini jenis kimia baterai, singkatan dari lithium iron phosphate: lithium, besi, dan fosfat.", "chemistry", "LITHIUM • BESI • FOSFAT"),
+  ("Susunan kimia ini dikenal punya stabilitas termal yang baik. Ini membantu dari sisi pengelolaan panas, meski baterai tetap membutuhkan sistem pemantauan dan perlindungan.", "temperature", "STABILITAS TERMAL"),
+  ("LFP juga punya potensi umur siklus yang panjang. Namun hasil nyatanya bergantung pada desain sel, BMS, suhu kerja, dan kebiasaan pengisian.", "chart", "UMUR SIKLUS"),
+  ("Ada komprominya. Kepadatan energi LFP umumnya lebih rendah dibanding beberapa kimia lain. Artinya, ukuran dan bobot paket baterai perlu diperhitungkan.", "battery", "ADA PLUS DAN MINUS"),
+  ("Di sinilah BMS dan sistem pendingin berperan. Keduanya membantu memantau tegangan dan suhu agar sel bekerja dalam batas yang dirancang.", "charging", "BMS IKUT BERPERAN"),
+  ("Jadi, jangan memilih mobil hanya dari tulisan LFP. Periksa kapasitas kWh, garansi, jarak tempuh, kemampuan charging, dan dukungan purna jualnya.", "checklist", "CEK MENYELURUH"),
+  ("Kalau harus memilih, mana yang paling penting buat kamu: jarak tempuh, umur baterai, atau kecepatan charging? Tulis pilihanmu dan alasannya. Itu yang layak kita bandingkan.", "question", "PAHAM LFP LEBIH MUDAH")
  ],
  "bev hev phev": [
-  ("BEV, HEV, dan PHEV. Singkatannya mirip, jadi wajar kalau sering tertukar. Padahal, cara kerja ketiganya cukup berbeda.", "threecars", "TIGA JENIS, TIGA CARA"),
-  ("Kita mulai dari BEV. Ini mobil listrik murni, jadi roda digerakkan motor listrik dan sumber energinya berasal dari baterai.", "battery", "BEV • LISTRIK MURNI"),
-  ("Karena tidak memakai mesin bensin sebagai penggerak, BEV perlu diisi dari sumber listrik eksternal.", "charging", "BEV DIISI DARI LUAR"),
-  ("Berikutnya HEV. Mobil ini menggabungkan mesin bensin dengan motor listrik. Baterainya biasanya mendapat energi saat mobil berjalan atau ketika pengereman regeneratif bekerja.", "hybrid", "HEV • HYBRID"),
-  ("Kalau PHEV, konsepnya mirip HEV karena sama-sama punya mesin dan motor listrik. Bedanya, baterainya juga bisa diisi langsung dari sumber listrik eksternal.", "charging", "PHEV • PLUG-IN HYBRID"),
-  ("Cara gampang mengingatnya: BEV listrik murni, HEV hybrid, dan PHEV hybrid yang bisa di-charge dari luar.", "threecars", "INGAT PERBEDAANNYA"),
-  ("Pilihan terbaik bergantung pada rutinitas, akses charging, dan jarak perjalanan harian kamu.", "chart", "SESUAIKAN RUTINITAS"),
-  ("Jadi, jangan cuma lihat namanya. Pahami sistem tenaga dan cek spesifikasi model yang ingin kamu pilih.", "checklist", "PILIH DENGAN PAHAM")
+  ("BEV, HEV, PHEV—kedengarannya cuma beda satu huruf. Tapi kalau tertukar, kita bisa salah memahami cara mobil itu bergerak. Yuk, bedah satu per satu.", "threecars", "TIGA JENIS, TIGA CARA"),
+  ("Kita mulai dari BEV. Ini mobil listrik murni: motor listrik menggerakkan roda, sementara baterai menjadi sumber energi utamanya.", "battery", "BEV • LISTRIK MURNI"),
+  ("Karena tidak mengandalkan mesin bensin, energi BEV diisi dari luar melalui charger. Jadi, akses pengisian menjadi bagian penting dari rutinitas pemiliknya.", "charging", "BEV DIISI DARI LUAR"),
+  ("Berikutnya HEV. Mesin bensin dan motor listrik bekerja bersama. Baterainya umumnya mendapat energi dari mesin dan pengereman regeneratif, bukan diisi lewat colokan.", "hybrid", "HEV • HYBRID"),
+  ("Nah, PHEV juga punya mesin dan motor listrik. Bedanya, baterainya bisa diisi dari colokan, sehingga perjalanan tertentu bisa dilakukan dengan tenaga listrik saja.", "charging", "PHEV • PLUG-IN HYBRID"),
+  ("Cara cepat mengingatnya begini: BEV listrik murni, HEV hybrid yang mengisi baterai sendiri, sedangkan PHEV hybrid yang bisa di-charge dari luar.", "threecars", "INGAT PERBEDAANNYA"),
+  ("Jadi, pilihan tidak bisa disamaratakan. Pertimbangkan jarak harian, akses charger di rumah, dan seberapa sering kamu bepergian jauh.", "chart", "SESUAIKAN RUTINITAS"),
+  ("Sekarang coba cek mobil yang sedang kamu incar: bisa di-charge dari colokan, atau baterainya mengisi sendiri? Tulis BEV, HEV, atau PHEV di komentar kalau sudah bisa membedakannya.", "checklist", "PILIH DENGAN PAHAM")
  ],
  "ac dc charging": [
-  ("Saat mengisi mobil listrik, kamu mungkin sering melihat pilihan AC dan DC. Kelihatannya mirip, tapi proses di baliknya berbeda. Yuk, kita lihat.", "charging", "AC VS DC CHARGING"),
-  ("Pada charging AC, listrik bolak-balik masuk ke mobil. Setelah itu, onboard charger di dalam kendaraan mengubahnya menjadi arus searah untuk baterai.", "ac", "AC • KONVERSI DI MOBIL"),
-  ("Karena konversi dilakukan di dalam kendaraan, kecepatan AC dibatasi kemampuan onboard charger.", "battery", "BATAS ONBOARD CHARGER"),
-  ("Sementara pada charging DC, proses konversi utamanya dilakukan di stasiun pengisian. Listrik searah kemudian disalurkan ke baterai.", "dc", "DC • KONVERSI DI STASIUN"),
-  ("Itulah sebabnya DC fast charging umumnya menawarkan daya lebih tinggi dan waktu pengisian lebih singkat.", "charging", "DC FAST CHARGING"),
-  ("Tapi mobil tidak selalu menerima daya maksimum. Suhu baterai dan persentase isi ikut berpengaruh.", "temperature", "DAYA BISA BERUBAH"),
-  ("Jadi, cek kemampuan AC dan DC mobil, konektor, serta batas daya yang didukung sebelum mengisi.", "checklist", "CEK KOMPATIBILITAS"),
-  ("Sekarang bedanya lebih jelas, kan? AC dan DC sama-sama berguna, tinggal sesuaikan dengan kebutuhan.", "question", "PILIH SESUAI KEBUTUHAN")
+  ("Dua colokan, sama-sama untuk mobil listrik. Tapi kenapa satu prosesnya bisa jauh lebih cepat? Kuncinya ada pada perbedaan charging AC dan DC.", "charging", "AC VS DC CHARGING"),
+  ("Pada charging AC, listrik bolak-balik masuk ke mobil lebih dulu. Onboard charger di dalam kendaraan kemudian mengubahnya menjadi arus searah yang bisa disimpan baterai.", "ac", "AC • KONVERSI DI MOBIL"),
+  ("Karena proses konversinya terjadi di dalam mobil, kecepatan AC ikut dibatasi kemampuan onboard charger. Jadi, bukan cuma wall charger yang menentukan.", "battery", "BATAS ONBOARD CHARGER"),
+  ("Pada charging DC, konversi utamanya sudah dilakukan di stasiun pengisian. Arus searah kemudian dikirim ke baterai, sehingga pengisian berdaya tinggi lebih memungkinkan.", "dc", "DC • KONVERSI DI STASIUN"),
+  ("Itulah alasan DC fast charging umumnya bisa menawarkan daya lebih tinggi. Tapi cepat atau lambatnya tetap mengikuti batas kemampuan mobil dan stasiun.", "charging", "DC FAST CHARGING"),
+  ("Ada satu hal yang sering terlewat: mobil tidak selalu menerima daya puncak sepanjang pengisian. Suhu baterai dan persentase kapasitas ikut mengubah kecepatannya.", "temperature", "DAYA BISA BERUBAH"),
+  ("Sebelum memilih tempat charging, cek tiga hal: kemampuan AC mobil, batas DC yang didukung, dan konektor yang digunakan. Jangan hanya terpaku angka di mesin charger.", "checklist", "CEK KOMPATIBILITAS"),
+  ("Sekarang coba tebak: kalau kamu mengisi mobil semalaman di rumah, mana yang lebih masuk akal? Tulis AC atau DC, lalu ceritakan alasannya.", "question", "PILIH SESUAI KEBUTUHAN")
  ],
  "motor listrik": [
-  ("Pernah penasaran bagaimana mobil listrik bisa melaju tanpa mesin bensin? Sebenarnya, ada beberapa komponen yang bekerja bareng. Kita ikuti alurnya, ya!", "car", "RAHASIA DI BALIK RODA"),
-  ("Pertama, ada baterai. Anggap saja ini tempat menyimpan energi. Listrik yang keluar berbentuk arus searah alias DC.", "battery", "1 • BATERAI MENYIMPAN"),
-  ("Saat kamu menekan pedal gas, sistem kontrol membaca seberapa besar tenaga yang dibutuhkan. Dari sinilah aliran daya mulai diatur.", "system", "2 • KONTROL DAYA"),
-  ("Lalu listrik masuk ke inverter. Tugasnya mengatur aliran listrik supaya cocok dengan kebutuhan motor. Jadi, bukan asal kirim, ya.", "motor", "3 • INVERTER MENGATUR ARUS"),
-  ("Nah, ini bagian utamanya. Motor listrik mengubah energi listrik menjadi putaran. Putaran inilah yang menghasilkan torsi untuk menggerakkan roda.", "energy", "4 • MOTOR MEMUTAR RODA"),
-  ("Putaran motor diteruskan ke roda lewat sistem reduksi gear. Makanya, respons awal mobil listrik bisa terasa spontan.", "car", "5 • RODA BERGERAK"),
-  ("Terus ada bonusnya. Saat mobil melambat, motor bisa berubah fungsi jadi generator dan mengirim sebagian energi kembali ke baterai.", "energy", "BONUS • ENERGI DIPULIHKAN"),
-  ("Jadi alurnya begini: baterai menyimpan energi, kontrol dan inverter mengaturnya, motor menghasilkan putaran, lalu roda bergerak. Sekarang lebih kebayang, kan?", "checklist", "BATERAI → RODA")
+  ("Mobil listrik tidak punya suara mesin seperti mobil bensin. Tapi dari mana tenaga untuk memutar rodanya berasal? Jawabannya ada pada rangkaian komponen yang bekerja berurutan.", "car", "RAHASIA DI BALIK RODA"),
+  ("Kita mulai dari baterai. Anggap ini sebagai tempat penyimpanan energi. Dari sinilah listrik arus searah atau DC disuplai ke sistem penggerak.", "battery", "1 • BATERAI MENYIMPAN"),
+  ("Sekarang pedal gas ditekan. Sensor membaca permintaan pengemudi, lalu controller menentukan seberapa besar tenaga yang perlu dikirim ke motor.", "system", "2 • KONTROL DAYA"),
+  ("Berikutnya inverter mengambil peran penting. Komponen ini mengubah dan mengatur listrik agar motor mendapat suplai yang sesuai dengan kecepatan dan torsi yang diminta.", "motor", "3 • INVERTER MENGATUR ARUS"),
+  ("Sekarang kita sampai ke motor. Energi listrik diubah menjadi putaran elektromagnetik. Dari putaran inilah torsi terbentuk dan siap menggerakkan roda.", "energy", "4 • MOTOR MEMUTAR RODA"),
+  ("Putaran itu diteruskan melalui reduksi gear ke roda. Karena motor listrik bisa menghasilkan torsi sejak putaran rendah, respons awalnya dapat terasa spontan.", "car", "5 • RODA BERGERAK"),
+  ("Dan alurnya tidak berhenti di situ. Saat mobil melambat, motor bisa bekerja sebagai generator. Sebagian energi gerak diubah lagi menjadi listrik untuk baterai.", "energy", "BONUS • ENERGI DIPULIHKAN"),
+  ("Sekarang coba urutkan lagi: baterai, controller, inverter, motor, lalu roda. Kalau satu bagian ini menarik buat dibahas lebih dalam, tulis di komentar. Kita bongkar cara kerjanya di video berikutnya.", "checklist", "BATERAI → RODA")
  ]
 }
 
