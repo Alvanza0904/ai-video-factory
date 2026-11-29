@@ -238,6 +238,11 @@ def draw_reference_stage(d, scene, p):
     # Every family gets a different set: city road, charging plaza, battery lab, drivetrain or chart.
     if v in ("car","threecars","hybrid","question","promo"):
         d.rectangle((0,165,W,650),fill="#DCECF0")
+        # Parallax clouds drift at a slower speed than the skyline.
+        for ci in range(4):
+            cx=(ci*178-int(p*95))%700-80; cy=218+(ci%2)*55
+            d.ellipse((cx,cy,cx+58,cy+19),fill="#F7FBF7")
+            d.ellipse((cx+17,cy-12,cx+45,cy+18),fill="#F7FBF7")
         for i in range(9):
             x=i*72-int(p*52)%72; h=130+(i*37)%115
             d.rectangle((x,650-h,x+58,650),fill=["#C3D8DD","#B8D0D5","#D0E0DF"][i%3])
@@ -256,9 +261,13 @@ def draw_reference_stage(d, scene, p):
             for wx in (x+35*s,x+116*s):
                 d.ellipse((wx-14*s,y+46*s,wx+14*s,y+74*s),fill="#202A32",outline="#F6F0DE",width=2)
                 d.ellipse((wx-5*s,y+55*s,wx+5*s,y+65*s),fill="#AFC5C8")
-        car(95+(p*360)%560,715,red,.92)
-        if v in ("threecars","hybrid"): car(430-(p*230)%480,675,"#35A99A",.78)
-        if v=="promo": car(270,550,"#35A99A",1.45)
+        # Speed streaks and suspension bounce give the vehicles visible momentum.
+        for streak in range(7):
+            sx=(streak*103-int(p*760))%650-60; sy=680+(streak%3)*28
+            d.line((sx,sy,sx+28+(streak%3)*14,sy),fill="#E7F1E8",width=3)
+        car(95+(p*360)%560,715+int(math.sin(p*math.pi*8)*4),red,.92)
+        if v in ("threecars","hybrid"): car(430-(p*230)%480,675+int(math.sin(p*math.pi*6+1)*4),"#35A99A",.78)
+        if v=="promo": car(270,550+int(math.sin(p*math.pi*4)*8),"#35A99A",1.45)
     elif v in ("charging","ac","dc"):
         d.rectangle((0,165,W,808),fill="#E5F0E9")
         for x,col,label in [(92,"#27A78F","AC"),(350,"#287FB4","DC")]:
@@ -267,6 +276,11 @@ def draw_reference_stage(d, scene, p):
             d.text((x+28,463),label,font=font(19,True),fill=navy)
             d.line((x+90,510,x+126,545,x+126,632),fill=navy,width=6)
         d.rectangle((0,680,W,808),fill="#626C70")
+        # Small electric pulses travel down the charging cable.
+        for pulse in range(4):
+            q=(p*1.8+pulse*.25)%1
+            px=92+int(34*q); py=510+int(122*q)
+            d.ellipse((px-6,py-6,px+6,py+6),fill="#F5D96B",outline="#FFFFFF",width=2)
         for k in range(6):
             x=(k*110-int(p*260))%650; d.line((x,748,x+48,748),fill="#F6F0D8",width=4)
         x=32 if v=="ac" else 286
@@ -281,8 +295,9 @@ def draw_reference_stage(d, scene, p):
             for col in range(6):
                 x=70+col*68; y=395+row*105
                 fill="#E8D66A" if v!="temperature" else ("#E88D65" if (col+row)%3==0 else "#6ABCA5")
-                d.rounded_rectangle((x,y,x+50,y+76),radius=9,fill=fill,outline="#344B50",width=2)
-                d.rectangle((x+17,y-7,x+33,y+2),fill="#344B50")
+                pulse=int(9+5*(.5+.5*math.sin((p*2+col*.28+row*.5)*math.pi*2)))
+                d.rounded_rectangle((x,y-pulse//2,x+50,y+76+pulse//2),radius=9,fill=fill,outline="#344B50",width=2)
+                d.rectangle((x+17,y-7-pulse//2,x+33,y+2-pulse//2),fill="#344B50")
                 if v=="chemistry": d.ellipse((x+17,y+25,x+33,y+41),fill="#FFFFFF")
         if v=="temperature":
             d.rounded_rectangle((90,690,450,745),radius=15,fill="#FFFFFF",outline="#C5D6CE",width=2)
@@ -372,9 +387,13 @@ def draw_frame(scene, idx, total):
         centered(d,line,panel_y,font(17,True),ink,444,max_lines=1); panel_y+=28
     d.rounded_rectangle((25,950,515,958),radius=4,fill="#C8D8D4")
     d.rounded_rectangle((25,950,25+int(490*p),958),radius=4,fill=teal)
-    push=0.018+0.026*math.sin(p*math.pi)**1.4
+    # A stronger but restrained push-in with two-axis camera drift.
+    push=0.018+0.042*math.sin(p*math.pi)**1.25
     zoom=1+push; nw,nh=int(W*zoom),int(H*zoom)
-    img=img.resize((nw,nh),Image.Resampling.LANCZOS); ox=(nw-W)//2+int(8*math.sin(p*math.pi*2)); oy=(nh-H)//2+int(3*math.sin(p*math.pi))
+    img=img.resize((nw,nh),Image.Resampling.LANCZOS)
+    drift_x=int(13*math.sin(p*math.pi*2)+7*math.sin(p*math.pi*4))
+    drift_y=int(5*math.sin(p*math.pi*2))
+    ox=(nw-W)//2+drift_x; oy=(nh-H)//2+drift_y
     return img.crop((max(0,ox),max(0,oy),max(0,ox)+W,max(0,oy)+H))
 
 def make_subtitles(scenes, durations):
@@ -629,8 +648,9 @@ def main():
     inputs=[]
     for clip in clips: inputs += ["-i",str(clip)]
     filters=[]; current="[0:v]"; accumulated=clip_durations[0]
-    transition_duration=0.52
-    transitions=["smoothleft","wipeup","smoothright","circleopen","fade","coverleft","smoothup"]
+    transition_duration=0.68
+    # Rotate directional wipes, radial reveals and dissolves for a more polished rhythm.
+    transitions=["smoothleft","wipeup","circleopen","slideright","fade","radial","wipeleft","circleclose","smoothdown","dissolve","coverleft"]
     for i in range(1,len(clips)):
         out=f"[v{i}]"; filters.append(f"{current}[{i}:v]xfade=transition={transitions[(i-1)%len(transitions)]}:duration={transition_duration:.2f}:offset={accumulated-transition_duration:.3f}{out}")
         current=out; accumulated+=clip_durations[i]-transition_duration
