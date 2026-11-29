@@ -358,15 +358,6 @@ def draw_frame(scene, idx, total):
         centered(d,"KUNJUNGI WEBSITE RESMI",718,font(14,True),navy,420)
         centered(d,"jaecoopalembang.web.id",741,font(17,True),navy,420)
     else: draw_person(d,270,440,p)
-    # Keep the selected real vehicle visible in every explainer scene, not only the car scene.
-    if VEHICLE_IMAGE is not None and v not in ("car","promo"):
-        ref=VEHICLE_IMAGE.copy(); ref.thumbnail((132,92))
-        mask=Image.new("L",ref.size,0); ImageDraw.Draw(mask).rounded_rectangle((0,0,ref.width,ref.height),radius=12,fill=255)
-        x=W-ref.width-22; y=188
-        d.rounded_rectangle((x-5,y-5,x+ref.width+5,y+ref.height+5),radius=16,fill="#FFFFFF",outline=teal,width=3)
-        img.paste(ref,(x,y),mask)
-        rr(d,(x-2,y+ref.height+8,x+ref.width+2,y+ref.height+34),8,navy)
-        centered(d,"UNIT PILIHAN",y+ref.height+12,font(10,True),lime,ref.width-8,max_lines=1)
     words=scene.get("narration","").split()
     chunks=[" ".join(words[i:i+5]) for i in range(0,len(words),5)] or [""]
     weights=[max(1,sum(len(w) for w in chunk.split())) for chunk in chunks]
@@ -381,15 +372,6 @@ def draw_frame(scene, idx, total):
         centered(d,line,panel_y,font(17,True),ink,444,max_lines=1); panel_y+=28
     d.rounded_rectangle((25,950,515,958),radius=4,fill="#C8D8D4")
     d.rounded_rectangle((25,950,25+int(490*p),958),radius=4,fill=teal)
-    # Blend a real-time rendered 3D Blender scene beneath the typography and captions.
-    if BLENDER_FRAME_DIR is not None:
-        render_index = min(BLENDER_FRAME_COUNT, max(1, idx + 1))
-        background_path=Path(BLENDER_FRAME_DIR)/f"frame_{render_index:04d}.png"
-        if background_path.exists():
-            with Image.open(background_path) as source:
-                bg=source.convert("RGB").resize((W,H),Image.Resampling.LANCZOS)
-            region=(0,165,W,808)
-            img.paste(bg.crop(region),region[:2])
     push=0.018+0.026*math.sin(p*math.pi)**1.4
     zoom=1+push; nw,nh=int(W*zoom),int(H*zoom)
     img=img.resize((nw,nh),Image.Resampling.LANCZOS); ox=(nw-W)//2+int(8*math.sin(p*math.pi*2)); oy=(nh-H)//2+int(3*math.sin(p*math.pi))
@@ -441,14 +423,14 @@ def neural_voice(scene_texts):
                 if error.code in (401, 402, 403):
                     print(f"WARNING: ElevenLabs TTS ditolak (HTTP {error.code}; {api_error.get('code', 'akses/kuota/voice tidak diizinkan')}). Beralih ke Microsoft Edge Indonesian Neural agar render tetap berjalan.", flush=True)
                     provider="Microsoft Edge Neural (fallback: ElevenLabs voice requires paid plan)"
-                    proc=subprocess.run([sys.executable,"-m","edge_tts","--voice",edge_voice,"--rate=+0%","--pitch=+0Hz","--text",text,"--write-media",str(mp3)],capture_output=True,text=True,timeout=180)
+                    proc=subprocess.run([sys.executable,"-m","edge_tts","--voice",edge_voice,"--rate=+9%","--pitch=+2Hz","--text",text,"--write-media",str(mp3)],capture_output=True,text=True,timeout=180)
                     if proc.returncode or not mp3.exists() or mp3.stat().st_size<1000:
                         raise RuntimeError("Fallback Edge TTS gagal: "+proc.stderr[-500:])
                 else:
                     raise RuntimeError(f"ElevenLabs TTS HTTP {error.code}: {detail}") from None
         else:
             provider="Microsoft Edge Neural"
-            proc=subprocess.run([sys.executable,"-m","edge_tts","--voice",edge_voice,"--rate=+5%","--pitch=+1Hz","--text",text,"--write-media",str(mp3)],capture_output=True,text=True,timeout=180)
+            proc=subprocess.run([sys.executable,"-m","edge_tts","--voice",edge_voice,"--rate=+9%","--pitch=+2Hz","--text",text,"--write-media",str(mp3)],capture_output=True,text=True,timeout=180)
             if proc.returncode or not mp3.exists() or mp3.stat().st_size<1000:
                 raise RuntimeError("Neural TTS gagal: "+proc.stderr[-500:])
         run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(mp3),"-ar","48000","-ac","1","-c:a","pcm_s16le",str(wav)])
@@ -473,11 +455,18 @@ def make_sound_design(scenes, scene_durations, total_duration):
     chords=[(110.0,138.59,164.81),(98.0,123.47,146.83),(123.47,155.56,185.0),(110.0,138.59,164.81)]
     for i in range(count):
         t=i/rate; chord=chords[int(t/5.5)%len(chords)]
-        motion=.5+.5*math.sin(2*math.pi*.055*t)
-        pad=sum(math.sin(2*math.pi*f*t+.10*math.sin(2*math.pi*.09*t)) for f in chord)/3
-        octave=math.sin(2*math.pi*chord[0]*2*t)*.16
-        air=math.sin(2*math.pi*660*t+.4*math.sin(2*math.pi*.17*t))*.035
-        music[i]=(pad*.16+octave*.035+air)*(.72+.18*motion)
+        beat=60.0/112.0
+        phase=(t%beat)/beat
+        beat_index=int(t/beat)
+        # Original upbeat electronic bed: punchy kick, clap on 2/4, bright hats and moving bass.
+        kick=math.exp(-phase*18)*math.sin(2*math.pi*(48+34*math.exp(-phase*22))*t)*.48
+        clap_phase=((t%(beat*2))/(beat*2))
+        clap=(rng.random()*2-1)*math.exp(-((clap_phase-.5)/.035)**2)*.12
+        hat_phase=(t%(beat/2))/(beat/2)
+        hat=(rng.random()*2-1)*math.exp(-hat_phase*34)*.035
+        bass=math.sin(2*math.pi*chord[0]*t)*(.11+.04*math.sin(2*math.pi*.13*t))
+        pluck=math.sin(2*math.pi*chord[(beat_index//4)%3]*2*t)*math.exp(-phase*5)*.055
+        music[i]=kick+clap+hat+bass+pluck
     cue_map={"car":("whoosh",.15,.42),"battery":("energy",.16,.48),"charging":("electric",.13,.42),
       "temperature":("whoosh",.10,.34),"chemistry":("energy",.10,.38),"motor":("motor",.16,.58),
       "energy":("motor",.13,.50),"ac":("electric",.11,.40),"dc":("electric",.11,.40),
@@ -548,7 +537,7 @@ def make_sound_design(scenes, scene_durations, total_duration):
                 filters=["[0:a]volume=.72[base]"]; labels=["[base]"]
                 for n,(input_index,at) in enumerate(active,1):
                     delay=max(0,int(at*1000))
-                    filters.append(f"[{input_index}:a]volume=.48,afade=t=in:st=0:d=.025,afade=t=out:st=.72:d=.28,adelay={delay}|{delay},atrim=duration={total_duration:.3f}[g{n}]")
+                    filters.append(f"[{input_index}:a]volume=.48,afade=t=in:st=0:d=0.025,afade=t=out:st=0.72:d=0.28,adelay={delay}|{delay},atrim=duration={total_duration:.3f}[g{n}]")
                     labels.append(f"[g{n}]")
                 filters.append("".join(labels)+f"amix=inputs={len(labels)}:duration=first:normalize=0,alimiter=limit=.88[out]")
                 mixed=WORK/"sound-effects-mixed.wav"
@@ -637,8 +626,8 @@ def main():
     inputs=[]
     for clip in clips: inputs += ["-i",str(clip)]
     filters=[]; current="[0:v]"; accumulated=clip_durations[0]
-    transition_duration=0.36
-    transitions=["fade","smoothleft","fade","smoothright","wipeup","fadeblack","smoothleft"]
+    transition_duration=0.52
+    transitions=["smoothleft","wipeup","smoothright","circleopen","fade","coverleft","smoothup"]
     for i in range(1,len(clips)):
         out=f"[v{i}]"; filters.append(f"{current}[{i}:v]xfade=transition={transitions[(i-1)%len(transitions)]}:duration={transition_duration:.2f}:offset={accumulated-transition_duration:.3f}{out}")
         current=out; accumulated+=clip_durations[i]-transition_duration
@@ -646,7 +635,7 @@ def main():
     run(["ffmpeg","-hide_banner","-loglevel","error","-y",*inputs,"-filter_complex",";".join(filters),"-map",current,"-an","-r","30","-c:v","libx264","-preset","veryfast","-crf","21","-pix_fmt","yuv420p",str(edited)])
     sfx,music=make_sound_design(scenes,[d+.24 for d in spoken],total_video)
     run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(edited),"-i",str(audio),"-i",str(music),"-i",str(sfx),"-filter_complex",
-         "[1:a]highpass=f=80,lowpass=f=10500,equalizer=f=180:t=q:w=1:g=1.2,equalizer=f=3200:t=q:w=1:g=1.4,volume=1.05,acompressor=threshold=-22dB:ratio=2.4:attack=12:release=260:makeup=1.4,asplit=3[voice][musicctrl][fxctrl];[2:a]lowpass=f=5200,volume=.13[bedin];[bedin][musicctrl]sidechaincompress=threshold=0.018:ratio=10:attack=18:release=520[bed];[3:a]lowpass=f=7800,highpass=f=100,volume=.34[fxin];[fxin][fxctrl]sidechaincompress=threshold=0.025:ratio=5:attack=8:release=260[fx];[voice][bed][fx]amix=inputs=3:duration=longest:dropout_transition=2,loudnorm=I=-16:TP=-1.5:LRA=9,alimiter=limit=.90[a]",
+         "[1:a]highpass=f=80,lowpass=f=10500,equalizer=f=180:t=q:w=1:g=1.2,equalizer=f=3200:t=q:w=1:g=1.4,volume=1.05,acompressor=threshold=-22dB:ratio=2.4:attack=12:release=260:makeup=1.4,asplit=3[voice][musicctrl][fxctrl];[2:a]lowpass=f=5200,volume=.20[bedin];[bedin][musicctrl]sidechaincompress=threshold=0.018:ratio=10:attack=18:release=520[bed];[3:a]lowpass=f=7800,highpass=f=100,volume=.52[fxin];[fxin][fxctrl]sidechaincompress=threshold=0.025:ratio=5:attack=8:release=260[fx];[voice][bed][fx]amix=inputs=3:duration=longest:dropout_transition=2,loudnorm=I=-16:TP=-1.5:LRA=9,alimiter=limit=.90[a]",
          "-map","0:v:0","-map","[a]","-t",f"{total_video:.2f}","-r","30","-c:v","copy","-c:a","aac","-b:a","192k","-pix_fmt","yuv420p","-movflags","+faststart",str(OUT)])
     final=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration,size:stream=codec_name,width,height","-of","json",str(OUT)]))
     video=next((x for x in final["streams"] if x.get("codec_name")=="h264"),None)
