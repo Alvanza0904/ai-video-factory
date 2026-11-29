@@ -649,7 +649,6 @@ def main():
     clip_durations=[d+.48 for d in spoken]
     total_video=sum(clip_durations)-.36*(len(clip_durations)-1)
     print(f"Neural voice {sum(spoken):.2f}s; edited video {total_video:.2f}s",flush=True)
-    make_subtitles(scenes,spoken)
     clips=[]
     global BLENDER_FRAME_DIR, BLENDER_RENDER_FRAMES, BLENDER_FRAME_COUNT
     blender_bin=shutil.which("blender") if os.environ.get("AVF_DISABLE_BLENDER")!="1" else None
