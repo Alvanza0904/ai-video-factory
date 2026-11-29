@@ -12,6 +12,9 @@ MODEL = Path(os.environ.get("PIPER_MODEL", "models/id_ID-news_tts-medium.onnx"))
 ACTIVE_BRAND = "JAECOO"
 VEHICLE_IMAGE = None
 BLENDER_FRAME_DIR = None
+# Render a small set of 3D keyframes and reuse them across the full timeline.
+# This preserves the procedural 3D look without hundreds of slow CPU renders.
+BLENDER_RENDER_FRAMES = 12
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
@@ -379,7 +382,8 @@ def draw_frame(scene, idx, total):
     d.rounded_rectangle((25,950,25+int(490*p),958),radius=4,fill=teal)
     # Blend a real-time rendered 3D Blender scene beneath the typography and captions.
     if BLENDER_FRAME_DIR is not None:
-        background_path=Path(BLENDER_FRAME_DIR)/f"frame_{idx+1:04d}.png"
+        render_index = round((idx / max(1, total - 1)) * max(0, BLENDER_RENDER_FRAMES - 1)) + 1
+        background_path=Path(BLENDER_FRAME_DIR)/f"frame_{render_index:04d}.png"
         if background_path.exists():
             with Image.open(background_path) as source:
                 bg=source.convert("RGB").resize((W,H),Image.Resampling.LANCZOS)
@@ -604,10 +608,12 @@ def main():
             print(f"Rendering procedural 3D scene {n}/{len(scenes)} ({scene['visual']}) with Blender...",flush=True)
             try:
                 vehicle_model = "J5" if "j5" in topic.lower() else ("J8" if "j8" in topic.lower() else "J7")
-                subprocess.run([blender_bin,"-b","-t","2","--python",str(blender_script),"--",scene["visual"],str(frames),str(blender_dir/"frame_"),vehicle_model],check=True,timeout=600,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-                if len(list(blender_dir.glob("frame_*.png")))>=frames:
+                render_frames = min(frames, BLENDER_RENDER_FRAMES)
+                subprocess.run([blender_bin,"-b","-t","2","--python",str(blender_script),"--",scene["visual"],str(render_frames),str(blender_dir/"frame_"),vehicle_model],check=True,timeout=180,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+                if len(list(blender_dir.glob("frame_*.png")))>=render_frames:
+                    BLENDER_RENDER_FRAMES = render_frames
                     BLENDER_FRAME_DIR=blender_dir
-                    print(f"Blender 3D scene ready: {frames} frames",flush=True)
+                    print(f"Blender 3D keyframes ready: {render_frames}; reused across {frames} output frames",flush=True)
                 else:
                     print("WARNING: Blender output incomplete; using 2D fallback for this scene.",flush=True)
             except Exception as error:
