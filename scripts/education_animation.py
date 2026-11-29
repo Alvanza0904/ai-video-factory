@@ -14,7 +14,7 @@ VEHICLE_IMAGE = None
 BLENDER_FRAME_DIR = None
 # Render a small set of 3D keyframes and reuse them across the full timeline.
 # This preserves the procedural 3D look without hundreds of slow CPU renders.
-BLENDER_RENDER_FRAMES = 12
+BLENDER_RENDER_FRAMES = 24
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
@@ -382,13 +382,13 @@ def draw_frame(scene, idx, total):
     d.rounded_rectangle((25,950,25+int(490*p),958),radius=4,fill=teal)
     # Blend a real-time rendered 3D Blender scene beneath the typography and captions.
     if BLENDER_FRAME_DIR is not None:
-        render_index = round((idx / max(1, total - 1)) * max(0, BLENDER_RENDER_FRAMES - 1)) + 1
+        render_index = min(BLENDER_RENDER_FRAMES, max(1, idx + 1))
         background_path=Path(BLENDER_FRAME_DIR)/f"frame_{render_index:04d}.png"
         if background_path.exists():
             with Image.open(background_path) as source:
                 bg=source.convert("RGB").resize((W,H),Image.Resampling.LANCZOS)
             region=(0,165,W,808)
-            img.paste(Image.blend(img.crop(region),bg.crop(region),.72),region[:2])
+            img.paste(bg.crop(region),region[:2])
     push=0.018+0.026*math.sin(p*math.pi)**1.4
     zoom=1+push; nw,nh=int(W*zoom),int(H*zoom)
     img=img.resize((nw,nh),Image.Resampling.LANCZOS); ox=(nw-W)//2+int(8*math.sin(p*math.pi*2)); oy=(nh-H)//2+int(3*math.sin(p*math.pi))
@@ -413,14 +413,14 @@ def stamp(seconds):
 def neural_voice(scene_texts):
     clips=[]; durations=[]
     api_key=os.environ.get("ELEVENLABS_API_KEY","").strip()
-    voice_id=os.environ.get("ELEVENLABS_VOICE_ID","UFHqTMrq8xJwvZqvLPBv")
+    voice_id=os.environ.get("ELEVENLABS_VOICE_ID","eESTQeTcGUli0jYysKtx")
     model_id=os.environ.get("ELEVENLABS_MODEL_ID","eleven_multilingual_v2")
     edge_voice=os.environ.get("EDGE_TTS_VOICE","id-ID-ArdiNeural")
     provider="ElevenLabs "+voice_id if api_key else "Microsoft Edge Neural Indonesian"
     for index,text in enumerate(scene_texts,1):
         mp3=WORK/f"voice-{index:02d}.mp3"; wav=WORK/f"voice-{index:02d}.wav"
         if api_key:
-            payload=json.dumps({"text":text,"model_id":model_id,"voice_settings":{"stability":0.36,"similarity_boost":0.82,"style":0.48,"use_speaker_boost":True}}).encode("utf-8")
+            payload=json.dumps({"text":text,"model_id":model_id,"voice_settings":{"stability":0.42,"similarity_boost":0.82,"style":0.28,"use_speaker_boost":True}}).encode("utf-8")
             req=urllib.request.Request(
                 f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=mp3_44100_128",
                 data=payload,
@@ -440,7 +440,7 @@ def neural_voice(scene_texts):
                 if error.code in (401, 402, 403):
                     print(f"WARNING: ElevenLabs TTS ditolak (HTTP {error.code}; {api_error.get('code', 'akses/kuota/voice tidak diizinkan')}). Beralih ke Microsoft Edge Indonesian Neural agar render tetap berjalan.", flush=True)
                     provider="Microsoft Edge Neural (fallback: ElevenLabs voice requires paid plan)"
-                    proc=subprocess.run([sys.executable,"-m","edge_tts","--voice",edge_voice,"--rate=+5%","--pitch=+1Hz","--text",text,"--write-media",str(mp3)],capture_output=True,text=True,timeout=180)
+                    proc=subprocess.run([sys.executable,"-m","edge_tts","--voice",edge_voice,"--rate=+0%","--pitch=+0Hz","--text",text,"--write-media",str(mp3)],capture_output=True,text=True,timeout=180)
                     if proc.returncode or not mp3.exists() or mp3.stat().st_size<1000:
                         raise RuntimeError("Fallback Edge TTS gagal: "+proc.stderr[-500:])
                 else:
@@ -611,9 +611,18 @@ def main():
                 render_frames = min(frames, BLENDER_RENDER_FRAMES)
                 subprocess.run([blender_bin,"-b","-t","2","--python",str(blender_script),"--",scene["visual"],str(render_frames),str(blender_dir/"frame_"),vehicle_model],check=True,timeout=180,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
                 if len(list(blender_dir.glob("frame_*.png")))>=render_frames:
-                    BLENDER_RENDER_FRAMES = render_frames
-                    BLENDER_FRAME_DIR=blender_dir
-                    print(f"Blender 3D keyframes ready: {render_frames}; reused across {frames} output frames",flush=True)
+                    # Motion-compensated interpolation converts the lightweight Blender keyframes
+                    # into a full-rate background sequence. This avoids holding each 3D frame
+                    # for many output frames (the source of the visible judder).
+                    smooth_dir=folder/"blender-smooth"; smooth_dir.mkdir(exist_ok=True)
+                    source_fps=render_frames/max(1.0,frames/FPS)
+                    subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-framerate",f"{source_fps:.6f}","-i",str(blender_dir/"frame_%04d.png"),"-vf",f"minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1","-frames:v",str(frames),"-fps_mode","passthrough",str(smooth_dir/"frame_%04d.png")],check=True,timeout=120)
+                    smooth_count=len(list(smooth_dir.glob("frame_*.png")))
+                    if smooth_count < frames:
+                        raise RuntimeError(f"Motion interpolation incomplete: {smooth_count}/{frames} frames")
+                    BLENDER_RENDER_FRAMES = frames
+                    BLENDER_FRAME_DIR=smooth_dir
+                    print(f"Blender 3D: {render_frames} keyframes motion-interpolated to {frames} smooth frames",flush=True)
                 else:
                     print("WARNING: Blender output incomplete; using 2D fallback for this scene.",flush=True)
             except Exception as error:
