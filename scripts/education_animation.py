@@ -473,7 +473,10 @@ def make_sound_design(scenes, scene_durations, total_duration):
       "system":("whoosh",.09,.34),"checklist":("click",.08,.16),"chart":("click",.07,.16),
       "question":("whoosh",.12,.40),"threecars":("whoosh",.10,.38),"hybrid":("energy",.10,.38),"parts":("click",.07,.16),"promo":("whoosh",.18,.62)}
     cursor=0.0; events=[]
-    for scene,duration in zip(scenes,scene_durations):
+    for scene_index,(scene,duration) in enumerate(zip(scenes,scene_durations)):
+        # A dedicated whoosh lands just before every scene cut, not only on selected visual types.
+        if scene_index:
+            events.append(("whoosh",max(0.0,cursor-0.12)))
         cue=cue_map.get(scene.get("visual",""))
         if cue:
             kind,level,length_s=cue; at=cursor+min(.42,max(.12,duration*.20))
