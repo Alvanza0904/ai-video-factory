@@ -1,0 +1,26 @@
+name: Editorial Brain Tests
+
+on:
+  push:
+    paths:
+      - "scripts/editorial_brain.py"
+      - "scripts/editorial_brain_test.py"
+      - "scripts/education_animation.py"
+      - ".github/workflows/editorial-brain-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-editorial-brain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate editorial engine
+        run: |
+          python -m py_compile scripts/editorial_brain.py scripts/education_animation.py
+          python scripts/editorial_brain_test.py
