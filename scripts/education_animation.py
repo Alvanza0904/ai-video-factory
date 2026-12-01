@@ -3,6 +3,7 @@
 import json, math, os, shutil, subprocess, sys, urllib.parse, urllib.request, urllib.error, wave
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
+from editorial_brain import build_script as build_editorial_script
 
 ROOT = Path.cwd()
 WORK = ROOT / "education-work"
@@ -96,6 +97,10 @@ def fetch_manifest():
         raise
 
 def choose_script(topic, duration):
+    # Route intent-driven topics through the editorial brain before legacy explainer templates.
+    editorial = build_editorial_script(topic, ACTIVE_BRAND, duration)
+    if editorial:
+        return editorial
     key = topic.lower()
     if "regenerative" in key or "pengereman" in key or "rem" in key:
         scenes = TOPICS["regenerative braking"]
