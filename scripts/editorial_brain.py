@@ -74,9 +74,13 @@ def build_script(topic, brand, duration):
     try:
         generated = _nvidia_script(topic, brand, duration)
         if generated:
-            print('Editorial planner: NVIDIA NIM (' + os.environ.get('NVIDIA_MODEL', NVIDIA_DEFAULT_MODEL) + ')', flush=True)
+            provider='NVIDIA NIM / '+os.environ.get('NVIDIA_MODEL', NVIDIA_DEFAULT_MODEL)
+            os.environ['AVF_EDITORIAL_PROVIDER']=provider
+            print('Editorial planner: '+provider, flush=True)
             return generated
+        os.environ['AVF_EDITORIAL_PROVIDER']='Local fallback (NVIDIA key missing or no storyboard returned)'
     except Exception as error:
+        os.environ['AVF_EDITORIAL_PROVIDER']='Local fallback (NVIDIA NIM request failed)'
         print('NVIDIA planner unavailable; using local fallback: ' + str(error)[:400], flush=True)
     t = topic.lower()
     intent = classify_intent(topic)
