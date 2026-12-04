@@ -4,6 +4,7 @@ import json, math, os, shutil, subprocess, sys, urllib.parse, urllib.request, ur
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from editorial_brain import build_script as build_editorial_script
+from isometric_art import draw_isometric_stage
 
 ROOT = Path.cwd()
 WORK = ROOT / "education-work"
@@ -424,7 +425,7 @@ def draw_frame(scene, idx, total):
     # Draw the full illustrated scene on its own layer, then physically move the camera into it.
     stage=Image.new("RGB",(W,H),"#E5EEE9")
     sd=ImageDraw.Draw(stage)
-    draw_reference_stage(sd,scene,p)
+    draw_isometric_stage(sd,scene,p)
     stage_crop=stage.crop((0,165,W,808))
     zoom,ax,ay=camera_focus(scene,p)
     cw=max(1,int(W/zoom)); ch=max(1,int((808-165)/zoom))
