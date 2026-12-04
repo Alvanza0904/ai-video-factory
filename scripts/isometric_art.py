@@ -135,3 +135,67 @@ def draw_isometric_stage(d,scene,p):
         comparison_scene(d,p)
     else:
         city_scene(d,p)
+
+def draw_story_overlay(d,scene,p):
+    """Layered kinetic information: moving paths, particles, diagrams and contextual props."""
+    v=scene.get("visual","")
+    # Floating scene markers and a moving dotted path create depth beyond a single hero object.
+    for i in range(9):
+        q=(p*1.8+i/9)%1
+        x=int(24+q*492); y=int(270+32*math.sin(q*math.pi*2+i*.4))
+        r=2+(i%3)
+        d.ellipse((x-r,y-r,x+r,y+r),fill=GOLD if i%2 else TEAL)
+    # Dashed motion arcs and orbiting nodes animate around the point of explanation.
+    cx,cy=270,520
+    for j in range(3):
+        phase=(p*math.pi*2+j*math.pi*2/3)
+        ex=cx+int(math.cos(phase)*190); ey=cy+int(math.sin(phase)*95)
+        d.ellipse((ex-7,ey-7,ex+7,ey+7),fill=GOLD,outline=WHITE,width=2)
+    if v in ("car","threecars","hybrid","promo","question"):
+        # Road lane sweeps and moving traffic trails.
+        for i in range(5):
+            q=(p*1.7+i*.21)%1
+            x=int(-70+q*680)
+            d.line((x,745,x+38,745),fill="#FFFDF2",width=4)
+        # Dynamic HUD callouts: speed, clearance and route marker.
+        d.ellipse((45,300,133,388),outline=TEAL,width=4)
+        d.arc((45,300,133,388),-90,-90+int(300*p),fill=GOLD,width=7)
+        d.text((65,333),"SUV",fill=INK)
+        d.rounded_rectangle((370,300,510,352),radius=12,fill=WHITE,outline=TEAL,width=2)
+        d.text((385,317),"ON THE MOVE",fill=INK)
+    elif v in ("charging","ac","dc"):
+        # Animated energy stream from charging unit into battery icon.
+        for i in range(12):
+            q=(p*2.5+i/12)%1
+            x=int(110+q*310); y=int(430+28*math.sin(q*math.pi*2))
+            r=3+(i%3)
+            d.ellipse((x-r,y-r,x+r,y+r),fill=GOLD,outline=WHITE,width=1)
+        d.rounded_rectangle((45,270,210,326),radius=12,fill=WHITE,outline=TEAL,width=2)
+        d.text((60,288),"ENERGI MENGALIR",fill=INK)
+    elif v in ("battery","chemistry","temperature"):
+        # Cell activity visualization with a live pulse wave and thermal halo.
+        for i in range(7):
+            x=90+i*58; y=390+int(18*math.sin(p*math.pi*4+i*.65))
+            d.ellipse((x-8,y-8,x+8,y+8),fill=GOLD,outline=WHITE,width=2)
+        d.arc((78,350,462,720),int(p*220),int(p*220)+210,fill=TEAL,width=5)
+        d.rounded_rectangle((340,280,500,334),radius=12,fill=WHITE,outline=TEAL,width=2)
+        d.text((355,297),"CELL MONITOR",fill=INK)
+    elif v in ("motor","energy","system","parts"):
+        # Energy pulses travel through the drivetrain in sequence.
+        for i,x0 in enumerate((130,270,410)):
+            q=(p*2+i*.31)%1
+            y=465+int(math.sin(q*math.pi*2)*16)
+            d.ellipse((x0-10,y-10,x0+10,y+10),fill=GOLD,outline=WHITE,width=2)
+        d.arc((120,570,420,760),int(p*360),int(p*360)+230,fill=TEAL,width=6)
+        d.text((38,300),"POWER FLOW",fill=INK)
+    elif v in ("chart","checklist"):
+        # Numbers and data points animate in, one by one.
+        for i in range(4):
+            q=max(0,min(1,(p-i*.13)/.45))
+            x=95+i*112; y=330-int(18*q)
+            d.ellipse((x-15,y-15,x+15,y+15),fill=GOLD if i==0 else TEAL,outline=WHITE,width=2)
+            d.text((x-5,y-8),str(i+1),fill=WHITE)
+        d.line((90,375,450,375),fill="#A9C9BD",width=3)
+    # Corner ticks and an animated focus reticle make the scene feel editorially directed.
+    pulse=10+int(5*(.5+.5*math.sin(p*math.pi*4)))
+    d.arc((cx-pulse*2,cy-pulse*2,cx+pulse*2,cy+pulse*2),int(p*360),int(p*360)+270,fill=TEAL,width=3)
