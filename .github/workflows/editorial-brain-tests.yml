@@ -22,6 +22,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install visual test dependencies
+        run: python -m pip install --upgrade pip Pillow
       - name: Validate editorial engine
         run: |
           python -m py_compile scripts/editorial_brain.py scripts/isometric_art.py scripts/education_animation.py
