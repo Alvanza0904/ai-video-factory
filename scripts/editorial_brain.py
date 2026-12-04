@@ -82,6 +82,8 @@ def build_script(topic, brand, duration):
     except Exception as error:
         os.environ['AVF_EDITORIAL_PROVIDER']='Local fallback (NVIDIA NIM request failed)'
         print('NVIDIA planner unavailable; using local fallback: ' + str(error)[:400], flush=True)
+    if os.environ.get('AVF_REQUIRE_NVIDIA') == '1':
+        raise RuntimeError('NVIDIA NIM wajib digunakan untuk produksi, tetapi storyboard NVIDIA tidak berhasil dibuat. Periksa NVIDIA_API_KEY, akses model, kuota, dan log NVIDIA di job ini.')
     t = topic.lower()
     intent = classify_intent(topic)
 
