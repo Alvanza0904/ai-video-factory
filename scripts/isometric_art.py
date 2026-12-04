@@ -135,6 +135,7 @@ def draw_isometric_stage(d,scene,p):
         comparison_scene(d,p)
     else:
         city_scene(d,p)
+    draw_story_overlay(d,scene,p)
 
 def draw_story_overlay(d,scene,p):
     """Layered kinetic information: moving paths, particles, diagrams and contextual props."""
