@@ -19,11 +19,17 @@ def _nvidia_script(topic, brand, duration):
         return None
     model = os.environ.get('NVIDIA_MODEL', NVIDIA_DEFAULT_MODEL).strip()
     brief = {'brand': brand, 'topic': topic, 'duration_seconds': duration, 'language': 'Bahasa Indonesia natural untuk voice-over', 'requirements': ['Pahami topik bebas, jangan memaksakan template.', 'Buat hook kuat, penjelasan bertahap, secondary hook di tengah, dan CTA spesifik.', 'Objektif; jangan mengarang harga, spesifikasi, klaim nomor satu, hasil uji, atau perbandingan.', 'Jika fakta tidak tersedia, jelaskan konsep umum atau tandai perlu verifikasi.', 'Setiap scene punya satu gagasan visual yang bisa dianimasikan.', 'Judul singkat seperti headline, bukan subtitle.', 'Narasi per scene sekitar 18-38 kata.', 'Gunakan hanya visual yang diizinkan.'], 'allowed_visuals': sorted(ALLOWED_VISUALS), 'output_schema': {'scenes': [{'narration': 'string', 'visual': 'allowed visual', 'title': 'short headline'}]}}
-    payload = {'model': model, 'messages': [{'role': 'system', 'content': 'Kamu senior automotive explainer showrunner dan storyboard director. Kembalikan JSON murni tanpa markdown.'}, {'role': 'user', 'content': json.dumps(brief, ensure_ascii=False)}], 'temperature': 0.65, 'top_p': 0.9, 'max_tokens': 2600, 'stream': False}
+    payload = {'model': model, 'messages': [{'role': 'system', 'content': 'Kamu senior automotive explainer showrunner dan storyboard director. Kembalikan JSON murni tanpa markdown.'}, {'role': 'user', 'content': json.dumps(brief, ensure_ascii=False)}], 'temperature': 0.65, 'top_p': 0.9, 'max_tokens': 3600, 'chat_template_kwargs': {'enable_thinking': False}, 'stream': False}
     req = urllib.request.Request(NVIDIA_BASE_URL + '/chat/completions', data=json.dumps(payload).encode(), headers={'Authorization': 'Bearer ' + api_key, 'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'AI-Video-Factory'}, method='POST')
     with urllib.request.urlopen(req, timeout=90) as response:
         result = json.loads(response.read().decode('utf-8'))
-    content = result['choices'][0]['message']['content'].strip()
+    choices = result.get('choices') or []
+    message = choices[0].get('message') if choices and isinstance(choices[0], dict) else None
+    raw_content = message.get('content') if isinstance(message, dict) else None
+    if not isinstance(raw_content, str) or not raw_content.strip():
+        finish = choices[0].get('finish_reason') if choices and isinstance(choices[0], dict) else 'missing choices'
+        raise ValueError('NVIDIA NIM returned empty assistant content (finish_reason=' + str(finish) + ').')
+    content = raw_content.strip()
     if content.startswith('```'):
         content = content.split('\n', 1)[-1]
         if content.rstrip().endswith('```'):
