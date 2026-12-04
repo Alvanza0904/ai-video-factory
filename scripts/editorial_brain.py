@@ -24,7 +24,10 @@ def _nvidia_script(topic, brand, duration):
     with urllib.request.urlopen(req, timeout=90) as response:
         result = json.loads(response.read().decode('utf-8'))
     content = result['choices'][0]['message']['content'].strip()
-    content = re.sub(r'^```(?:json)?\s*|\s*```
+    if content.startswith('```'):
+        content = content.split('\n', 1)[-1]
+        if content.rstrip().endswith('```'):
+            content = content.rstrip()[:-3].rstrip()
 def _has(text, *terms):
     return any(term in text for term in terms)
 
