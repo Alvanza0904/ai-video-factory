@@ -60,6 +60,7 @@ jobs:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           NVIDIA_MODEL: nvidia/nemotron-3.5-lightning-30b-a3b
+          AVF_REQUIRE_NVIDIA: "1"
           ELEVENLABS_VOICE_ID: eESTQeTcGUli0jYysKtx
           ELEVENLABS_MODEL_ID: eleven_multilingual_v2
         run: python3 scripts/education_animation.py
