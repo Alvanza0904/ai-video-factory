@@ -373,38 +373,48 @@ def camera_focus(scene, p):
 
 
 def draw_kinetic_text(d, scene, p):
-    """Short editorial callouts dock into the illustration; never subtitle strips."""
-    words=scene.get("narration","").replace("—"," ").replace("…"," ").split()
+    """Speech-paced kinetic typography; short graphic beats rather than subtitle lines."""
+    import re
+    words=re.findall(r"[^\\s]+",scene.get("narration","").strip())
     if not words: return
-    beats=[" ".join(words[i:i+3]).strip(" ,.!?;:") for i in range(0,len(words),3)]
-    beats=[x for x in beats if x]
-    weights=[max(1,len(x.replace(" ",""))) for x in beats]
-    total=sum(weights); cursor=p*total; acc=0; active=0; local=0.0
-    for i,w in enumerate(weights):
-        if cursor<acc+w:
-            active=i; local=(cursor-acc)/w; break
-        acc+=w
-    phrase=beats[active]
-    ease=max(0.0,min(1.0,local/.20))
-    ease=1-(1-ease)**3
-    fs=int(21+5*ease); fnt=font(fs,True)
-    box=d.textbbox((0,0),phrase,font=fnt); tw=box[2]-box[0]
-    while tw>390 and fs>17:
+    def syllables(word):
+        groups=re.findall(r"[aiueoàèìòùáéíóúâêîôû]+",re.sub(r"[^a-zA-ZÀ-ÿ]","",word.lower()))
+        return max(1,len(groups))
+    beats=[]; current=[]
+    for word in words:
+        current.append(word.strip(" ,;:"))
+        if len(current)>=3:
+            beats.append(current); current=[]
+    if current: beats.append(current)
+    weights=[]
+    for beat in beats:
+        last=beat[-1]
+        pause=.22 if last.endswith((".", "?", "!")) else (.10 if last.endswith(",") else 0)
+        weights.append(sum(syllables(w) for w in beat)/4.7+pause)
+    speech=float(scene.get("_voice_duration",max(1.0,len(words)/2.8)))
+    cursor=min(p*speech,max(.0,sum(weights)-.001))
+    acc=0; active=0
+    for i,weight in enumerate(weights):
+        if cursor<acc+weight: active=i; break
+        acc+=weight
+    local=max(0,min(1,(cursor-acc)/max(.12,weights[active])))
+    phrase=" ".join(beats[active]).strip(" ,;:")
+    fs=31 if len(phrase)<17 else (27 if len(phrase)<25 else 23)
+    fnt=font(fs,True); box=d.textbbox((0,0),phrase,font=fnt); tw=box[2]-box[0]
+    while tw>440 and fs>18:
         fs-=1; fnt=font(fs,True); box=d.textbbox((0,0),phrase,font=fnt); tw=box[2]-box[0]
-    # Alternating left/right docking makes the phrase feel attached to the object being discussed.
-    right=(active%2)==1
-    target_x=(W-24-tw-42) if right else 24
-    x=int(target_x+(1-ease)*(34 if right else -34))
-    y=650 if active%3==0 else (704 if active%3==1 else 596)
-    y+=int((1-ease)*10)
-    card=(x,y,x+tw+34,y+fs+22)
-    rr(d,(card[0]+3,card[1]+4,card[2]+3,card[3]+4),11,"#C4D4CA")
-    rr(d,card,11,"#214D50",outline="#F9F5E8",width=2)
-    d.rounded_rectangle((card[0]+9,card[1]+9,card[0]+15,card[3]-9),radius=3,fill="#E8C85E")
-    d.text((card[0]+24,card[1]+10),phrase,font=fnt,fill="#FFFDF4")
-    # A small accent pulse signals the active idea without reproducing the spoken sentence.
-    pulse=int(3+3*math.sin(local*math.pi))
-    d.ellipse((card[2]-12,card[1]-pulse,card[2]-4,card[1]+4),fill="#E8C85E")
+    ease=max(0,min(1,local/.16)); ease=1-(1-ease)**3
+    exit_q=max(0,min(1,(local-.82)/.15))
+    y0=565+(active%3)*58
+    y=int(y0+(1-ease)*42-exit_q*20)
+    x=int((W-tw)/2+(1-ease)*(-54 if active%2==0 else 54))
+    pad=13; card=(x-pad,y-pad,x+tw+pad,y+fs+pad)
+    d.rounded_rectangle((card[0]+4,card[1]+6,card[2]+4,card[3]+6),radius=12,fill="#B9CFC5")
+    d.rounded_rectangle(card,radius=12,fill="#214D50",outline="#FFFDF4",width=2)
+    d.rounded_rectangle((card[0]+8,card[1]+8,card[0]+14,card[3]-8),radius=3,fill="#E8C85E")
+    d.text((x,y),phrase,font=fnt,fill="#FFFDF4")
+    line_w=int((tw+12)*max(0,min(1,local/.42)))
+    if line_w>0: d.rounded_rectangle((x,y+fs+5,x+line_w,y+fs+9),radius=2,fill="#E8C85E")
 
 def draw_frame(scene, idx, total):
     p=idx/max(1,total-1)
@@ -660,6 +670,7 @@ def main():
     blender_bin=shutil.which("blender") if os.environ.get("AVF_DISABLE_BLENDER")!="1" else None
     blender_script=Path(__file__).with_name("blender_3d_scene.py")
     for n,(scene,seconds) in enumerate(zip(scenes,clip_durations),1):
+        scene["_voice_duration"]=spoken[n-1]
         frames=max(24,round(seconds*FPS)); folder=WORK/f"scene-{n:02d}"; folder.mkdir(exist_ok=True)
         BLENDER_FRAME_DIR=None
         if blender_bin and blender_script.exists():
