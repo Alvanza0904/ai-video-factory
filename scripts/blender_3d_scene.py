@@ -188,15 +188,27 @@ def motor_unit(center=(0,0,1.2),s=1):
   a=k*math.tau/12; cube("Copper stator winding",(x+math.cos(a)*.72*s,y-.42*s,z+math.sin(a)*.72*s),(.2*s,.16*s,.32*s),cyan,.035)
  cyl("Drive shaft",(x,y-.8*s,z),.14*s,1.0*s,alloy,(math.pi/2,0,0))
 def technical_stage(kind):
- # Road/city remains visible behind floating, clearly separated technical cutaway.
+ # A clean technical cutaway with components staged as a readable process, not a generic zoom target.
  city_road()
  cube("Technical explainer platform",(0,0,1.0),(5.8,4.6,.18),floor,.16)
- if kind in ("battery","chemistry","temperature"): battery_module((0,0,1.35),.9)
- elif kind in ("motor","energy","system","parts","ac","dc"): motor_unit((0,0,1.7),.9)
- else: battery_module((0,-.8,1.45),.7); motor_unit((0,1.1,2.5),.65)
- # Floating energy routes tie the components together.
- path("Energy flow left", [(-2.6,-1.4,2.0),(-2.9,0,2.6),(-2.6,1.5,2.8)],cyan,.045)
- path("Energy flow right",[(2.6,-1.4,2.0),(2.9,0,2.6),(2.6,1.5,2.8)],green,.045)
+ if kind in ("battery","chemistry","temperature"):
+  battery_module((0,0,1.35),.9)
+ elif kind=="energy":
+  battery_module((-1.55,0,1.35),.62)
+  motor_unit((1.55,0,1.7),.68)
+  path("Regeneration route",[(1.0,-.55,2.2),(.45,-.55,2.2),(-.35,-.55,2.0),(-1.0,-.55,1.95)],cyan,.055)
+  # Distinct moving energy packets travel from the motor toward the battery.
+  for i in range(5):
+   pulse=sphere("Regenerative energy packet",(1.05,-.55,2.2),(.11,.11,.11),green if i%2 else cyan)
+   keymove(pulse,"location",[(1,Vector((1.05+i*.12,-.55,2.2))),(frames,Vector((-1.0+i*.12,-.55,1.95)))])
+ elif kind in ("motor","system","parts","ac","dc"):
+  motor_unit((0,0,1.7),.9)
+ else:
+  battery_module((0,-.8,1.45),.7); motor_unit((0,1.1,2.5),.65)
+ # Directional routes remain visible as a diagram, while animated packets explain the flow.
+ if kind!="energy":
+  path("Energy flow left", [(-2.6,-1.4,2.0),(-2.9,0,2.6),(-2.6,1.5,2.8)],cyan,.045)
+  path("Energy flow right",[(2.6,-1.4,2.0),(2.9,0,2.6),(2.6,1.5,2.8)],green,.045)
 def charging_scene():
  city_road()
  # Pull-off charging bay and clear EV + SPKLU props.

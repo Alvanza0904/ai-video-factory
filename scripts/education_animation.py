@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Free-first Indonesian 2D educational animation renderer."""
+"""NVIDIA-planned Indonesian explainer renderer with procedural 3D scenes and precise narration sync."""
 import json, math, os, shutil, subprocess, sys, urllib.parse, urllib.request, urllib.error, wave
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -440,16 +440,19 @@ def draw_frame(scene, idx, total):
     centered(d,headline,72+int((1-title_progress)*15),font(title_size,True),navy,492,max_lines=2)
     # Draw the full illustrated scene on its own layer, then physically move the camera into it.
     stage=Image.new("RGB",(W,H),"#E5EEE9")
-    sd=ImageDraw.Draw(stage)
-    draw_isometric_stage(sd,scene,p)
-    stage_crop=stage.crop((0,165,W,808))
-    zoom,ax,ay=camera_focus(scene,p)
-    cw=max(1,int(W/zoom)); ch=max(1,int((808-165)/zoom))
-    cx=ax*W; cy=ay*(808-165)
-    left=max(0,min(W-cw,int(cx-cw/2)))
-    top=max(0,min((808-165)-ch,int(cy-ch/2)))
-    detail=stage_crop.crop((left,top,left+cw,top+ch)).resize((W,808-165),Image.Resampling.LANCZOS)
-    img.paste(detail,(0,165))
+    if BLENDER_FRAME_DIR is not None:
+        frame_path=BLENDER_FRAME_DIR/f"frame_{idx+1:04d}.png"
+        if frame_path.exists():
+            with Image.open(frame_path) as rendered:
+                stage=rendered.convert("RGB").resize((W,H),Image.Resampling.LANCZOS)
+        else:
+            sd=ImageDraw.Draw(stage)
+            draw_isometric_stage(sd,scene,p)
+    else:
+        sd=ImageDraw.Draw(stage)
+        draw_isometric_stage(sd,scene,p)
+    # Use the rendered 3D composition as-is. No automatic punch-in/pull-out crop.
+    img.paste(stage.crop((0,165,W,808)),(0,165))
     d=ImageDraw.Draw(img)
     # Short phrases from the spoken story appear as kinetic typography over the scene.
     draw_kinetic_text(d,scene,p)
@@ -457,12 +460,6 @@ def draw_frame(scene, idx, total):
     d.rounded_rectangle((24,944,516,950),radius=3,fill="#D8DED6")
     marker_x=24+int(492*p)
     d.ellipse((marker_x-5,941,marker_x+5,953),fill=teal,outline="#FFFFFF",width=2)
-    # Soft camera drift keeps the overall frame from feeling mechanically static.
-    drift=int(3*math.sin(p*math.pi*2))
-    if drift:
-        shifted=Image.new("RGB",(W,H),"#F3F3E9")
-        shifted.paste(img,(drift,0))
-        img=shifted
     return img
 
 def make_subtitles(scenes, durations):
@@ -719,7 +716,7 @@ def main():
     inputs=[]
     for clip in clips: inputs += ["-i",str(clip)]
     filters=[]; current="[0:v]"; accumulated=clip_durations[0]
-    transition_duration=0.30
+    transition_duration=0.24
     # Keep transitions fluid: gentle dissolves, soft directional movement and restrained circular reveals.
     transitions=["fade","smoothleft","dissolve","smoothup","fade","smoothright","circleopen","smoothdown","dissolve","circleclose"]
     for i in range(1,len(clips)):
@@ -727,7 +724,7 @@ def main():
         current=out; accumulated+=clip_durations[i]-transition_duration
     edited=WORK/"edited-video.mp4"
     run(["ffmpeg","-hide_banner","-loglevel","error","-y",*inputs,"-filter_complex",";".join(filters),"-map",current,"-an","-r","30","-c:v","libx264","-preset","veryfast","-crf","21","-pix_fmt","yuv420p",str(edited)])
-    sfx,music=make_sound_design(scenes,[d+.24 for d in spoken],total_video)
+    sfx,music=make_sound_design(scenes,spoken,total_video)
     run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(edited),"-i",str(audio),"-i",str(music),"-i",str(sfx),"-filter_complex",
          "[1:a]highpass=f=80,lowpass=f=10500,equalizer=f=180:t=q:w=1:g=1.2,equalizer=f=3200:t=q:w=1:g=1.4,volume=1.05,acompressor=threshold=-22dB:ratio=2.4:attack=12:release=260:makeup=1.4,asplit=3[voice][musicctrl][fxctrl];[2:a]lowpass=f=5200,volume=.20[bedin];[bedin][musicctrl]sidechaincompress=threshold=0.018:ratio=10:attack=18:release=520[bed];[3:a]lowpass=f=7800,highpass=f=100,volume=.52[fxin];[fxin][fxctrl]sidechaincompress=threshold=0.025:ratio=5:attack=8:release=260[fx];[voice][bed][fx]amix=inputs=3:duration=longest:dropout_transition=2,loudnorm=I=-16:TP=-1.5:LRA=9,alimiter=limit=.90[a]",
          "-map","0:v:0","-map","[a]","-t",f"{total_video:.2f}","-r","30","-c:v","copy","-c:a","aac","-b:a","192k","-pix_fmt","yuv420p","-movflags","+faststart",str(OUT)])
@@ -735,7 +732,7 @@ def main():
     video=next((x for x in final["streams"] if x.get("codec_name")=="h264"),None)
     if not video or video.get("width")!=1080 or video.get("height")!=1920: raise RuntimeError("Output bukan H.264 1080x1920.")
     if OUT.stat().st_size<100000: raise RuntimeError("File MP4 terlalu kecil.")
-    blueprint={"brand":brand,"topic":topic,"duration":float(final["format"]["duration"]),"style":"brand-inspired JAECOO/OMODA SUV explainer, animated cinematic outro, kinetic captions and layered synchronized sound design","voice":os.environ.get("AVF_TTS_PROVIDER",("ElevenLabs "+os.environ.get("ELEVENLABS_VOICE_ID","UFHqTMrq8xJwvZqvLPBv")) if os.environ.get("ELEVENLABS_API_KEY") else ("Microsoft neural Indonesian "+os.environ.get("EDGE_TTS_VOICE","id-ID-ArdiNeural"))),"scene_audio_durations":spoken,"scenes":scenes}
+    blueprint={"brand":brand,"topic":topic,"duration":float(final["format"]["duration"]),"style":"NVIDIA-planned explainer, scene-specific procedural 3D animation, narration-synchronized kinetic captions and layered sound design","editorial_provider":os.environ.get("AVF_EDITORIAL_PROVIDER","unknown"),"renderer":"Blender procedural 3D" if BLENDER_FRAME_DIR is not None else "2D fallback","voice":os.environ.get("AVF_TTS_PROVIDER",("ElevenLabs "+os.environ.get("ELEVENLABS_VOICE_ID","UFHqTMrq8xJwvZqvLPBv")) if os.environ.get("ELEVENLABS_API_KEY") else ("Microsoft neural Indonesian "+os.environ.get("EDGE_TTS_VOICE","id-ID-ArdiNeural"))),"scene_audio_durations":spoken,"scenes":scenes}
     (WORK/"blueprint.json").write_text(json.dumps(blueprint,ensure_ascii=False,indent=2),encoding="utf-8")
     if os.environ.get("SMOKE_TEST")=="1":
         print(f"SMOKE PASS: {final['format']['duration']}s, {OUT.stat().st_size} bytes, neural narration + transitions + SFX.",flush=True); return

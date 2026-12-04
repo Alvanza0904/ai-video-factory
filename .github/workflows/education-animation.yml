@@ -48,7 +48,7 @@ jobs:
           python -m py_compile scripts/editorial_brain.py scripts/isometric_art.py scripts/education_animation.py
           python scripts/editorial_brain_test.py
           python scripts/isometric_art_test.py
-      - name: Generate narration, 2D animation and final MP4
+      - name: Generate ElevenLabs narration, Blender 3D scenes and final MP4
         env:
           JOB_ID: ${{ inputs.job_id }}
           GITHUB_RUN_ID: ${{ github.run_id }}
@@ -57,10 +57,10 @@ jobs:
           VEHICLE_ASSET_URL: https://ai-video-factory-43b.pages.dev/api/jobs/vehicle-asset
           FAILURE_REPORT_URL: https://ai-video-factory-43b.pages.dev/api/jobs/failure
           EDGE_TTS_VOICE: id-ID-ArdiNeural
-          AVF_DISABLE_BLENDER: "1"
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           NVIDIA_MODEL: nvidia/nemotron-3.5-lightning-30b-a3b
+          AVF_REQUIRE_NVIDIA: "1"
           ELEVENLABS_VOICE_ID: eESTQeTcGUli0jYysKtx
           ELEVENLABS_MODEL_ID: eleven_multilingual_v2
         run: python3 scripts/education_animation.py
