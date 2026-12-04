@@ -48,6 +48,9 @@ def _nvidia_script(topic, brand, duration):
         clean.append({'narration': narration[:900], 'visual': visual, 'title': title[:52]})
     return clean[:5] if duration == 30 else (clean[:7] if duration == 45 else clean)
 
+def _has(text, *terms):
+    return any(term in text for term in terms)
+
 def classify_intent(topic):
     t = topic.lower()
     if _has(t, "nomor 1", "nomor satu", "penjualan tertinggi", "terlaris", "best seller", "paling laku", "penjualan no 1"):
