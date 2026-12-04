@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, ArrowDownToLine, ArrowLeft, CheckCircle2, Clapperboard, Clock3, Film, Folder, FolderOpen, LogIn, LogOut, Play, Plus, RefreshCw, Sparkles, Video, XCircle } from "lucide-react";
+import { Activity, ArrowDownToLine, ArrowLeft, AudioLines, CheckCircle2, Clapperboard, Clock3, Film, Folder, FolderOpen, LogIn, LogOut, Mic, Play, Plus, RefreshCw, Sparkles, UploadCloud, Video, XCircle } from "lucide-react";
 import "./studio.css";
 
 const API = "https://sdmnhhgcenhzfnvzwyzo.supabase.co";
@@ -19,6 +19,31 @@ type AuthPayload = { access_token?: string; refresh_token?: string; expires_in?:
 type Job = { id: string; project_id: string; title: string | null; status: string; progress: number; error_message: string | null; target_duration: number | null; created_at: string; instructions: string; outputUrl?: string | null; filename?: string; size_bytes?: number };
 type StatusPayload = { job?: { status: string; progress: number; error_message?: string | null }; outputUrl?: string | null; error?: string };
 type VehicleAsset = { key: string; brand: "JAECOO" | "OMODA"; model: string; filename: string; size: number; uploadedAt: string };
+
+async function normalizeVoiceSample(file: File): Promise<Blob> {
+  const context = new AudioContext({ sampleRate: 22050 });
+  try {
+    const decoded = await context.decodeAudioData(await file.arrayBuffer());
+    if (decoded.duration < 3 || decoded.duration > 10) throw new Error("Rekaman harus berdurasi 3–10 detik.");
+    const samples = new Float32Array(decoded.length);
+    for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
+      const data = decoded.getChannelData(channel);
+      for (let i = 0; i < data.length; i++) samples[i] += data[i] / decoded.numberOfChannels;
+    }
+    const bytes = new ArrayBuffer(44 + samples.length * 2);
+    const view = new DataView(bytes);
+    const write = (offset: number, value: string) => { for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i)); };
+    write(0, "RIFF"); view.setUint32(4, 36 + samples.length * 2, true); write(8, "WAVE"); write(12, "fmt ");
+    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, 22050, true); view.setUint32(28, 44100, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    write(36, "data"); view.setUint32(40, samples.length * 2, true);
+    for (let i = 0; i < samples.length; i++) {
+      const sample = Math.max(-1, Math.min(1, samples[i]));
+      view.setInt16(44 + i * 2, sample < 0 ? sample * 32768 : sample * 32767, true);
+    }
+    return new Blob([bytes], { type: "audio/wav" });
+  } finally { await context.close(); }
+}
 
 function brandOf(job: Job) {
   try { return JSON.parse(job.instructions || "{}").brand === "OMODA" ? "OMODA" : "JAECOO"; } catch { return "JAECOO"; }
@@ -58,6 +83,9 @@ export default function Home() {
   const [assetModel, setAssetModel] = useState("J5");
   const [selectedAsset, setSelectedAsset] = useState("");
   const [assetBusy, setAssetBusy] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voicePreviewUrl, setVoicePreviewUrl] = useState("");
+  const [voiceFileName, setVoiceFileName] = useState("");
 
   const refreshToken = useCallback(async (current: Session): Promise<Session | null> => {
     if (!current.refresh_token) return null;
@@ -131,7 +159,7 @@ export default function Home() {
     finally { setLoadingJobs(false); }
   }, [session, authorizedFetch, activeJobId]);
 
-  useEffect(() => { if (session) { void loadJobs(session); void loadAssets(session); } }, [session, loadJobs]);
+  useEffect(() => { if (session) { void loadJobs(session); void loadAssets(session); void loadVoiceReference(session); } }, [session, loadJobs]);
 
   useEffect(() => {
     if (!session) return;
@@ -159,6 +187,34 @@ export default function Home() {
         return Object.fromEntries(previews.filter((item): item is readonly [string, string] => item !== null));
       });
     } catch(error) { setMessage((error as Error).message); }
+  }
+  async function loadVoiceReference(active?: Session) {
+    const current = active || session; if (!current) return;
+    try {
+      const response = await authorizedFetch("/api/voice-reference/preview", {}, current);
+      if (!response.ok) { if (response.status !== 404) throw new Error("Referensi suara tidak dapat dimuat."); return; }
+      const blob = await response.blob();
+      setVoicePreviewUrl(old => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(blob); });
+      setVoiceFileName("Referensi suara tersimpan.wav");
+    } catch(error) { setMessage((error as Error).message); }
+  }
+  async function uploadVoiceReference(file?: File) {
+    if (!file || !session) return;
+    if (!file.type.startsWith("audio/")) { setMessage("Pilih file rekaman audio."); return; }
+    setVoiceBusy(true);
+    try {
+      setMessage("Menyiapkan audio referensi…");
+      const wav = await normalizeVoiceSample(file);
+      if (wav.size > 10 * 1024 * 1024) throw new Error("Ukuran audio setelah konversi melebihi 10 MB.");
+      const form = new FormData(); form.append("file", wav, "voice-reference.wav");
+      const response = await authorizedFetch("/api/voice-reference/upload", { method: "POST", body: form }, session);
+      const data = await response.json() as { key?: string; error?: string };
+      if (!response.ok || !data.key) throw new Error(data.error || "Upload referensi suara gagal.");
+      setVoicePreviewUrl(old => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(wav); });
+      setVoiceFileName(file.name);
+      setMessage("Referensi suara berhasil disimpan dengan format WAV mono 22,05 kHz.");
+    } catch(error) { setMessage((error as Error).message); }
+    finally { setVoiceBusy(false); }
   }
   async function uploadVehicleAsset(file?: File) {
     if (!file || !session) return;
@@ -212,6 +268,8 @@ export default function Home() {
     localStorage.removeItem("avf-session");
     localStorage.removeItem("avf-education-job");
     setSession(null); setJobs([]); setActiveJobId("");
+    if (voicePreviewUrl) URL.revokeObjectURL(voicePreviewUrl);
+    setVoicePreviewUrl(""); setVoiceFileName("");
     setMessage("Kamu sudah keluar dari workspace.");
   }
 
@@ -259,6 +317,7 @@ export default function Home() {
             <label>Atau masukkan ide sendiri</label>
             <textarea value={customTopic} onChange={event => setCustomTopic(event.target.value)} placeholder="Contoh: bagaimana teknologi hybrid bekerja saat perjalanan jauh?"/>
             <label>Foto kendaraan (opsional)</label><select value={selectedAsset} onChange={event => setSelectedAsset(event.target.value)}><option value="">Gunakan ilustrasi animasi</option>{assets.filter(item => item.brand === brand).map(item => <option key={item.key} value={item.key}>{item.brand} {item.model} · {item.filename}</option>)}</select><button type="button" className="studio-link" onClick={() => setTab("assets")}>＋ Kelola / unggah foto kendaraan</button>
+            <div className="voice-reference-card"><div className="voice-reference-heading"><span className="voice-reference-icon"><Mic size={18}/></span><div><b>Referensi suara narasi</b><small>Unggah atau rekam contoh suara 3–10 detik</small></div></div><label className="voice-upload-button"><UploadCloud size={17}/>{voiceBusy ? "Memproses audio…" : voicePreviewUrl ? "Ganti rekaman suara" : "Pilih / rekam suara"}<input type="file" accept="audio/*" capture="user" disabled={voiceBusy} onChange={event => { void uploadVoiceReference(event.target.files?.[0]); event.currentTarget.value = ""; }}/></label>{voicePreviewUrl && <div className="voice-preview"><AudioLines size={16}/><span>{voiceFileName}</span><audio controls preload="metadata" src={voicePreviewUrl}/></div>}<p>Audio akan dikonversi otomatis menjadi WAV mono 16-bit, 22,05 kHz. Gunakan suara milik sendiri atau suara yang pemiliknya telah memberi izin.</p><div className="voice-model-notice"><b>Catatan kompatibilitas NVIDIA</b><span>Magpie Zero-shot mendukung cloning dari sampel 3–10 detik, tetapi daftar bahasa resminya belum mencakup Bahasa Indonesia. Rekaman ini disimpan sebagai profil suara; belum dipakai pada render sampai dukungan bahasa dan akses endpoint terverifikasi.</span></div></div>
             <label>Durasi video</label>
             <div className="duration-picker">{["30", "45", "60"].map(value => <button key={value} className={duration === value ? "chosen" : ""} onClick={() => setDuration(value)}>{value} detik</button>)}</div>
             <div className="visual-style"><Film size={19}/><div><b>2D Explainer + Cartoon Motion Graphics</b><span>Ilustrasi bergerak, transisi adegan, narasi Bahasa Indonesia, dan subtitle.</span></div></div>
