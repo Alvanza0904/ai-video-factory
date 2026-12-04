@@ -63,6 +63,7 @@ jobs:
           AVF_REQUIRE_NVIDIA: "1"
           ELEVENLABS_VOICE_ID: eESTQeTcGUli0jYysKtx
           ELEVENLABS_MODEL_ID: eleven_multilingual_v2
+          AVF_REQUIRE_ELEVENLABS: "1"
         run: python3 scripts/education_animation.py
       - name: Report failure
         if: failure()
