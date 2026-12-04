@@ -663,7 +663,7 @@ def main():
     print("Narration:", " ".join(x["narration"] for x in scenes),flush=True)
     audio,spoken=neural_voice([x["narration"] for x in scenes])
     clip_durations=[d+.48 for d in spoken]
-    total_video=sum(clip_durations)-.36*(len(clip_durations)-1)
+    total_video=sum(clip_durations)-.30*(len(clip_durations)-1)
     print(f"Neural voice {sum(spoken):.2f}s; edited video {total_video:.2f}s",flush=True)
     clips=[]
     global BLENDER_FRAME_DIR, BLENDER_RENDER_FRAMES, BLENDER_FRAME_COUNT
