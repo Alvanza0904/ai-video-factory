@@ -706,7 +706,7 @@ def main():
     inputs=[]
     for clip in clips: inputs += ["-i",str(clip)]
     filters=[]; current="[0:v]"; accumulated=clip_durations[0]
-    transition_duration=0.82
+    transition_duration=0.30
     # Keep transitions fluid: gentle dissolves, soft directional movement and restrained circular reveals.
     transitions=["fade","smoothleft","dissolve","smoothup","fade","smoothright","circleopen","smoothdown","dissolve","circleclose"]
     for i in range(1,len(clips)):
