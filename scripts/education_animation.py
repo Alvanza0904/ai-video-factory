@@ -486,6 +486,8 @@ def neural_voice(scene_texts):
     model_id=os.environ.get("ELEVENLABS_MODEL_ID","eleven_multilingual_v2")
     edge_voice=os.environ.get("EDGE_TTS_VOICE","id-ID-ArdiNeural")
     provider="ElevenLabs "+voice_id if api_key else "Microsoft Edge Neural Indonesian"
+    if os.environ.get("AVF_REQUIRE_ELEVENLABS") == "1" and not api_key:
+        raise RuntimeError("ElevenLabs wajib digunakan, tetapi ELEVENLABS_API_KEY belum tersedia pada workflow.")
     for index,text in enumerate(scene_texts,1):
         mp3=WORK/f"voice-{index:02d}.mp3"; wav=WORK/f"voice-{index:02d}.wav"
         alignment=None
@@ -504,7 +506,10 @@ def neural_voice(scene_texts):
                 try: api_error=json.loads(detail).get("detail",{})
                 except (ValueError,AttributeError): api_error={}
                 if error.code in (401,402,403):
-                    print(f"WARNING: ElevenLabs TTS ditolak (HTTP {error.code}; {api_error.get('code','akses/kuota/voice tidak diizinkan')}). Beralih ke Microsoft Edge Indonesian Neural.",flush=True)
+                    message=f"ElevenLabs TTS ditolak (HTTP {error.code}; {api_error.get('code','akses/kuota/voice tidak diizinkan')})."
+                    if os.environ.get("AVF_REQUIRE_ELEVENLABS") == "1":
+                        raise RuntimeError(message+" Perbaiki paket/akses API ElevenLabs; sistem tidak akan mengganti suara ke provider lain.") from None
+                    print("WARNING: "+message+" Beralih ke Microsoft Edge Indonesian Neural.",flush=True)
                     provider="Microsoft Edge Neural (fallback: ElevenLabs unavailable)"
                     proc=subprocess.run([sys.executable,"-m","edge_tts","--voice",edge_voice,"--rate=+9%","--pitch=+2Hz","--text",text,"--write-media",str(mp3)],capture_output=True,text=True,timeout=180)
                     if proc.returncode or not mp3.exists() or mp3.stat().st_size<1000: raise RuntimeError("Fallback Edge TTS gagal: "+proc.stderr[-500:])
