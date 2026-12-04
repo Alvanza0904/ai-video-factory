@@ -47,6 +47,7 @@ jobs:
           pip install --only-binary=:all: pillow edge-tts
           python -m py_compile scripts/editorial_brain.py scripts/isometric_art.py scripts/education_animation.py
           python scripts/editorial_brain_test.py
+          python scripts/isometric_art_test.py
       - name: Generate narration, 2D animation and final MP4
         env:
           JOB_ID: ${{ inputs.job_id }}
