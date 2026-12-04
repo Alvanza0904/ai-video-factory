@@ -476,7 +476,8 @@ def stamp(seconds):
     return f"{h:02}:{m:02}:{s:02},{ms:03}"
 
 def neural_voice(scene_texts):
-    clips=[]; durations=[]
+    import base64, re
+    clips=[]; durations=[]; all_word_timings=[]
     api_key=os.environ.get("ELEVENLABS_API_KEY","").strip()
     voice_id=os.environ.get("ELEVENLABS_VOICE_ID","eESTQeTcGUli0jYysKtx")
     model_id=os.environ.get("ELEVENLABS_MODEL_ID","eleven_multilingual_v2")
@@ -484,50 +485,55 @@ def neural_voice(scene_texts):
     provider="ElevenLabs "+voice_id if api_key else "Microsoft Edge Neural Indonesian"
     for index,text in enumerate(scene_texts,1):
         mp3=WORK/f"voice-{index:02d}.mp3"; wav=WORK/f"voice-{index:02d}.wav"
+        alignment=None
         if api_key:
             payload=json.dumps({"text":text,"model_id":model_id,"voice_settings":{"stability":0.42,"similarity_boost":0.82,"style":0.28,"use_speaker_boost":True}}).encode("utf-8")
             req=urllib.request.Request(
-                f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=mp3_44100_128",
-                data=payload,
-                headers={"xi-api-key":api_key,"Content-Type":"application/json","Accept":"audio/mpeg"},
-                method="POST")
+                f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}/with-timestamps?output_format=mp3_44100_128",
+                data=payload,headers={"xi-api-key":api_key,"Content-Type":"application/json","Accept":"application/json"},method="POST")
             try:
-                with urllib.request.urlopen(req,timeout=180) as response:
-                    mp3.write_bytes(response.read())
-                if mp3.stat().st_size<1000:
-                    raise RuntimeError("ElevenLabs mengembalikan audio kosong.")
+                with urllib.request.urlopen(req,timeout=180) as response: result=json.loads(response.read().decode("utf-8"))
+                mp3.write_bytes(base64.b64decode(result["audio_base64"]))
+                alignment=result.get("normalized_alignment") or result.get("alignment")
+                if mp3.stat().st_size<1000: raise RuntimeError("ElevenLabs mengembalikan audio kosong.")
             except urllib.error.HTTPError as error:
                 detail=error.read().decode("utf-8",errors="replace")[:1200]
-                try:
-                    api_error=json.loads(detail).get("detail",{})
-                except (ValueError,AttributeError):
-                    api_error={}
-                if error.code in (401, 402, 403):
-                    print(f"WARNING: ElevenLabs TTS ditolak (HTTP {error.code}; {api_error.get('code', 'akses/kuota/voice tidak diizinkan')}). Beralih ke Microsoft Edge Indonesian Neural agar render tetap berjalan.", flush=True)
-                    provider="Microsoft Edge Neural (fallback: ElevenLabs voice requires paid plan)"
+                try: api_error=json.loads(detail).get("detail",{})
+                except (ValueError,AttributeError): api_error={}
+                if error.code in (401,402,403):
+                    print(f"WARNING: ElevenLabs TTS ditolak (HTTP {error.code}; {api_error.get('code','akses/kuota/voice tidak diizinkan')}). Beralih ke Microsoft Edge Indonesian Neural.",flush=True)
+                    provider="Microsoft Edge Neural (fallback: ElevenLabs unavailable)"
                     proc=subprocess.run([sys.executable,"-m","edge_tts","--voice",edge_voice,"--rate=+9%","--pitch=+2Hz","--text",text,"--write-media",str(mp3)],capture_output=True,text=True,timeout=180)
-                    if proc.returncode or not mp3.exists() or mp3.stat().st_size<1000:
-                        raise RuntimeError("Fallback Edge TTS gagal: "+proc.stderr[-500:])
-                else:
-                    raise RuntimeError(f"ElevenLabs TTS HTTP {error.code}: {detail}") from None
+                    if proc.returncode or not mp3.exists() or mp3.stat().st_size<1000: raise RuntimeError("Fallback Edge TTS gagal: "+proc.stderr[-500:])
+                else: raise RuntimeError(f"ElevenLabs TTS HTTP {error.code}: {detail}") from None
+            except (KeyError,ValueError,TypeError) as error:
+                raise RuntimeError("Respons ElevenLabs timestamp tidak valid: "+str(error)) from None
         else:
             provider="Microsoft Edge Neural"
             proc=subprocess.run([sys.executable,"-m","edge_tts","--voice",edge_voice,"--rate=+9%","--pitch=+2Hz","--text",text,"--write-media",str(mp3)],capture_output=True,text=True,timeout=180)
-            if proc.returncode or not mp3.exists() or mp3.stat().st_size<1000:
-                raise RuntimeError("Neural TTS gagal: "+proc.stderr[-500:])
+            if proc.returncode or not mp3.exists() or mp3.stat().st_size<1000: raise RuntimeError("Neural TTS gagal: "+proc.stderr[-500:])
+        word_timing=[]
+        if alignment:
+            starts=alignment.get("character_start_times_seconds",[]); ends=alignment.get("character_end_times_seconds",[])
+            if len(starts)==len(ends):
+                for match in re.finditer(r"\\S+",text):
+                    lo,hi=match.start(),match.end()
+                    if hi<=len(starts) and hi>lo:
+                        word_timing.append({"word":match.group(),"start":min(starts[lo:hi]),"end":max(ends[lo:hi])})
+        all_word_timings.append(word_timing or None)
         run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(mp3),"-ar","48000","-ac","1","-c:a","pcm_s16le",str(wav)])
         probe=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","json",str(wav)]))
         durations.append(float(probe["format"]["duration"])); clips.append(wav)
     output=WORK/"narration.wav"
     with wave.open(str(clips[0]),"rb") as first: params=first.getparams()
-    silence=b"\x00"*(int(params.framerate*.24)*params.nchannels*params.sampwidth)
+    silence=b"\\x00"*(int(params.framerate*.24)*params.nchannels*params.sampwidth)
     with wave.open(str(output),"wb") as combined:
         combined.setparams(params)
         for i,clip in enumerate(clips):
             with wave.open(str(clip),"rb") as part: combined.writeframes(part.readframes(part.getnframes()))
             if i<len(clips)-1: combined.writeframes(silence)
     os.environ["AVF_TTS_PROVIDER"]=provider
-    return output,durations
+    return output,durations,all_word_timings
 
 def make_sound_design(scenes, scene_durations, total_duration):
     """Adaptive music bed plus scene-synced procedural and AI Foley."""
@@ -661,7 +667,7 @@ def main():
     scenes=choose_script(topic,duration)
     # Each topic already ends with a topic-specific audience CTA; avoid appending the same sales outro to every video.
     print("Narration:", " ".join(x["narration"] for x in scenes),flush=True)
-    audio,spoken=neural_voice([x["narration"] for x in scenes])
+    audio,spoken,word_timings=neural_voice([x["narration"] for x in scenes])
     clip_durations=[d+.48 for d in spoken]
     total_video=sum(clip_durations)-.30*(len(clip_durations)-1)
     print(f"Neural voice {sum(spoken):.2f}s; edited video {total_video:.2f}s",flush=True)
@@ -671,6 +677,7 @@ def main():
     blender_script=Path(__file__).with_name("blender_3d_scene.py")
     for n,(scene,seconds) in enumerate(zip(scenes,clip_durations),1):
         scene["_voice_duration"]=spoken[n-1]
+        scene["_word_timings"]=word_timings[n-1]
         frames=max(24,round(seconds*FPS)); folder=WORK/f"scene-{n:02d}"; folder.mkdir(exist_ok=True)
         BLENDER_FRAME_DIR=None
         if blender_bin and blender_script.exists():
