@@ -373,10 +373,9 @@ def camera_focus(scene, p):
 
 
 def draw_kinetic_text(d, scene, p):
-    """Narration becomes short animated story beats, never a full subtitle sentence."""
+    """Short editorial callouts dock into the illustration; never subtitle strips."""
     words=scene.get("narration","").replace("—"," ").replace("…"," ").split()
     if not words: return
-    # Break into short editorial beats (2-3 words), reveal one at a time.
     beats=[" ".join(words[i:i+3]).strip(" ,.!?;:") for i in range(0,len(words),3)]
     beats=[x for x in beats if x]
     weights=[max(1,len(x.replace(" ",""))) for x in beats]
@@ -386,25 +385,26 @@ def draw_kinetic_text(d, scene, p):
             active=i; local=(cursor-acc)/w; break
         acc+=w
     phrase=beats[active]
-    # Pop-in and drift-out at each word beat boundary.
-    enter=max(0.0,min(1.0,local/.22))
-    ease=1-(1-enter)**3
-    fs=int(24+8*ease)
-    fnt=font(fs,True)
+    ease=max(0.0,min(1.0,local/.20))
+    ease=1-(1-ease)**3
+    fs=int(21+5*ease); fnt=font(fs,True)
     box=d.textbbox((0,0),phrase,font=fnt); tw=box[2]-box[0]
-    while tw>460 and fs>20:
+    while tw>390 and fs>17:
         fs-=1; fnt=font(fs,True); box=d.textbbox((0,0),phrase,font=fnt); tw=box[2]-box[0]
-    x=(W-tw)//2; y=210+int((1-ease)*24)
-    # The word card is a moving callout in the scene, not a persistent subtitle strip.
-    pad_x=18; pad_y=12
-    card=(max(14,x-pad_x),y-pad_y,min(W-14,x+tw+pad_x),y+fs+pad_y)
-    rr(d,(card[0]+3,card[1]+5,card[2]+3,card[3]+5),15,"#B8C8C4")
-    rr(d,card,15,"#FFFDF4",outline="#D4E0D8",width=2)
-    d.text((x,y),phrase,font=fnt,fill="#173746")
-    # A small animated marker sweeps beneath the active phrase.
-    sweep=int((card[2]-card[0])*min(1.0,local/.72))
-    d.rounded_rectangle((card[0]+8,card[3]-5,card[0]+8+sweep,card[3]-1),radius=2,fill="#E2B94F")
-
+    # Alternating left/right docking makes the phrase feel attached to the object being discussed.
+    right=(active%2)==1
+    target_x=(W-24-tw-42) if right else 24
+    x=int(target_x+(1-ease)*(34 if right else -34))
+    y=650 if active%3==0 else (704 if active%3==1 else 596)
+    y+=int((1-ease)*10)
+    card=(x,y,x+tw+34,y+fs+22)
+    rr(d,(card[0]+3,card[1]+4,card[2]+3,card[3]+4),11,"#C4D4CA")
+    rr(d,card,11,"#214D50",outline="#F9F5E8",width=2)
+    d.rounded_rectangle((card[0]+9,card[1]+9,card[0]+15,card[3]-9),radius=3,fill="#E8C85E")
+    d.text((card[0]+24,card[1]+10),phrase,font=fnt,fill="#FFFDF4")
+    # A small accent pulse signals the active idea without reproducing the spoken sentence.
+    pulse=int(3+3*math.sin(local*math.pi))
+    d.ellipse((card[2]-12,card[1]-pulse,card[2]-4,card[1]+4),fill="#E8C85E")
 
 def draw_frame(scene, idx, total):
     p=idx/max(1,total-1)
