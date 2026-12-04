@@ -23,7 +23,11 @@ def iso_car(d,cx,cy,s=1.0,color="#E7ECE8",phase=0.0):
     # wheels first so the body occludes their upper halves
     for wx,wy in ((x-w*.29,y+dep*.22),(x+w*.28,y+dep*.22)):
         d.ellipse((wx-18*s,wy-2*s,wx+18*s,wy+35*s),fill="#26343A",outline="#F9F5E9",width=max(1,int(3*s)))
-        d.ellipse((wx-7*s,wy+9*s,wx+7*s,wy+23*s),fill="#AFC5C2")\n        angle=phase*math.pi*8\n        for spoke in range(5):\n            a=angle+spoke*math.pi*2/5\n            d.line((wx,wy+15*s,wx+math.cos(a)*12*s,wy+15*s+math.sin(a)*12*s),fill=WHITE,width=max(1,int(2*s)))
+        d.ellipse((wx-7*s,wy+9*s,wx+7*s,wy+23*s),fill="#AFC5C2")
+        angle=phase*math.pi*8
+        for spoke in range(5):
+            a=angle+spoke*math.pi*2/5
+            d.line((wx,wy+15*s,wx+math.cos(a)*12*s,wy+15*s+math.sin(a)*12*s),fill=WHITE,width=max(1,int(2*s)))
     poly(d,[(x-w*.48,y+dep*.18),(x-w*.26,y-dep*.16),(x+w*.18,y-dep*.20),(x+w*.48,y+dep*.02),(x+w*.45,y+dep*.34),(x-w*.42,y+dep*.37)],color,INK,3)
     poly(d,[(x-w*.24,y-dep*.13),(x-w*.10,y-dep*.39),(x+w*.15,y-dep*.37),(x+w*.35,y+.0*dep)],"#8EBBC4",INK,2)
     d.line((x-w*.05,y-dep*.36,x-w*.02,y+dep*.04),fill="#EAF4EE",width=max(1,int(3*s)))
