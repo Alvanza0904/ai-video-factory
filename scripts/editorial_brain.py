@@ -31,7 +31,7 @@ def _nvidia_script(topic, brand, duration):
             'Judul singkat seperti headline, bukan subtitle.',
             'Narasi per scene sekitar 18-38 kata.',
             'Gunakan hanya visual yang diizinkan.',
-            f WAJIB tepat {target_count} scene. Jangan kurang, jangan lebih.',
+            f'WAJIB tepat {target_count} scene. Jangan kurang, jangan lebih.',
             'Setiap scene harus memiliki narration, visual, dan title yang tidak kosong.'
         ],
         'allowed_visuals': sorted(ALLOWED_VISUALS),
