@@ -48,7 +48,7 @@ jobs:
           python -m py_compile scripts/editorial_brain.py scripts/isometric_art.py scripts/education_animation.py
           python scripts/editorial_brain_test.py
           python scripts/isometric_art_test.py
-      - name: Generate ElevenLabs narration, Blender 3D scenes and final MP4
+      - name: Generate Indonesian neural narration (Edge fallback), Blender 3D scenes and final MP4
         env:
           JOB_ID: ${{ inputs.job_id }}
           GITHUB_RUN_ID: ${{ github.run_id }}
@@ -63,7 +63,6 @@ jobs:
           AVF_REQUIRE_NVIDIA: "1"
           ELEVENLABS_VOICE_ID: eESTQeTcGUli0jYysKtx
           ELEVENLABS_MODEL_ID: eleven_multilingual_v2
-          AVF_REQUIRE_ELEVENLABS: "1"
         run: python3 scripts/education_animation.py
       - name: Report failure
         if: failure()
