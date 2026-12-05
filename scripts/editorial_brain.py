@@ -18,41 +18,113 @@ def _nvidia_script(topic, brand, duration):
     if not api_key:
         return None
     model = os.environ.get('NVIDIA_MODEL', NVIDIA_DEFAULT_MODEL).strip()
-    brief = {'brand': brand, 'topic': topic, 'duration_seconds': duration, 'language': 'Bahasa Indonesia natural untuk voice-over', 'requirements': ['Pahami topik bebas, jangan memaksakan template.', 'Buat hook kuat, penjelasan bertahap, secondary hook di tengah, dan CTA spesifik.', 'Objektif; jangan mengarang harga, spesifikasi, klaim nomor satu, hasil uji, atau perbandingan.', 'Jika fakta tidak tersedia, jelaskan konsep umum atau tandai perlu verifikasi.', 'Setiap scene punya satu gagasan visual yang bisa dianimasikan.', 'Judul singkat seperti headline, bukan subtitle.', 'Narasi per scene sekitar 18-38 kata.', 'Gunakan hanya visual yang diizinkan.'], 'allowed_visuals': sorted(ALLOWED_VISUALS), 'output_schema': {'scenes': [{'narration': 'string', 'visual': 'allowed visual', 'title': 'short headline'}]}}
-    payload = {'model': model, 'messages': [{'role': 'system', 'content': 'Kamu senior automotive explainer showrunner dan storyboard director. Kembalikan JSON murni tanpa markdown.'}, {'role': 'user', 'content': json.dumps(brief, ensure_ascii=False)}], 'temperature': 0.65, 'top_p': 0.9, 'max_tokens': 3600, 'chat_template_kwargs': {'enable_thinking': False}, 'stream': False}
-    req = urllib.request.Request(NVIDIA_BASE_URL + '/chat/completions', data=json.dumps(payload).encode(), headers={'Authorization': 'Bearer ' + api_key, 'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'AI-Video-Factory'}, method='POST')
-    with urllib.request.urlopen(req, timeout=90) as response:
-        result = json.loads(response.read().decode('utf-8'))
-    choices = result.get('choices') or []
-    message = choices[0].get('message') if choices and isinstance(choices[0], dict) else None
-    raw_content = message.get('content') if isinstance(message, dict) else None
-    if not isinstance(raw_content, str) or not raw_content.strip():
+    target_count = 5 if duration == 30 else (7 if duration == 45 else 8)
+    brief = {
+        'brand': brand, 'topic': topic, 'duration_seconds': duration,
+        'language': 'Bahasa Indonesia natural untuk voice-over',
+        'requirements': [
+            'Pahami topik bebas, jangan memaksakan template.',
+            'Buat hook kuat, penjelasan bertahap, secondary hook di tengah, dan CTA spesifik.',
+            'Objektif; jangan mengarang harga, spesifikasi, klaim nomor satu, hasil uji, atau perbandingan.',
+            'Jika fakta tidak tersedia, jelaskan konsep umum atau tandai perlu verifikasi.',
+            'Setiap scene punya satu gagasan visual yang bisa dianimasikan.',
+            'Judul singkat seperti headline, bukan subtitle.',
+            'Narasi per scene sekitar 18-38 kata.',
+            'Gunakan hanya visual yang diizinkan.',
+            f'WAJIB tepat {target_count} scene. Jangan kurang, jangan lebih.',
+            'Setiap scene harus memiliki narration, visual, dan title yang tidak kosong.'
+        ],
+        'allowed_visuals': sorted(ALLOWED_VISUALS),
+        'output_schema': {'scenes': [{'narration': 'string', 'visual': 'allowed visual', 'title': 'short headline'}]}
+    }
+    system_prompt = (
+        'Kamu senior automotive explainer showrunner dan storyboard director. '
+        'Kembalikan satu objek JSON murni tanpa markdown atau teks pembuka. '
+        f'Objek wajib memiliki array scenes berisi tepat {target_count} objek. '
+        'Jangan mengembalikan ringkasan, contoh, atau jumlah scene yang lebih sedikit.'
+    )
+    last_error = None
+    for attempt in range(2):
+        user_content = json.dumps(brief, ensure_ascii=False)
+        if attempt:
+            user_content += (
+                f'\\n\\nPERBAIKI OUTPUT SEBELUMNYA: respons sebelumnya tidak valid karena jumlah scene tidak tepat. '
+                f'Buat ulang dari awal dan keluarkan tepat {target_count} scene lengkap dalam JSON. '
+                'Jangan menjelaskan kesalahan; keluarkan JSON saja.'
+            )
+        payload = {
+            'model': model,
+            'messages': [
+                {'role': 'system', 'content': system_prompt},
+                {'role': 'user', 'content': user_content}
+            ],
+            'temperature': 0.45 if attempt else 0.6,
+            'top_p': 0.9,
+            'max_tokens': 5200,
+            'chat_template_kwargs': {'enable_thinking': False},
+            'stream': False
+        }
+        req = urllib.request.Request(
+            NVIDIA_BASE_URL + '/chat/completions',
+            data=json.dumps(payload).encode(),
+            headers={'Authorization': 'Bearer ' + api_key, 'Content-Type': 'application/json',
+                     'Accept': 'application/json', 'User-Agent': 'AI-Video-Factory'},
+            method='POST'
+        )
+        with urllib.request.urlopen(req, timeout=120) as response:
+            result = json.loads(response.read().decode('utf-8'))
+        choices = result.get('choices') or []
+        message = choices[0].get('message') if choices and isinstance(choices[0], dict) else None
+        raw_content = message.get('content') if isinstance(message, dict) else None
         finish = choices[0].get('finish_reason') if choices and isinstance(choices[0], dict) else 'missing choices'
-        raise ValueError('NVIDIA NIM returned empty assistant content (finish_reason=' + str(finish) + ').')
-    content = raw_content.strip()
-    if content.startswith('```'):
-        content = content.split('\n', 1)[-1]
-        if content.rstrip().endswith('```'):
-            content = content.rstrip()[:-3].rstrip()
-    try:
-        parsed = json.loads(content)
-    except json.JSONDecodeError:
-        match = re.search(r'\{.*\}', content, flags=re.S)
-        if not match:
-            raise ValueError('NVIDIA tidak mengembalikan JSON valid.')
-        parsed = json.loads(match.group(0))
-    scenes = parsed.get('scenes') if isinstance(parsed, dict) else None
-    if not isinstance(scenes, list) or not 4 <= len(scenes) <= 10:
-        raise ValueError('Storyboard NVIDIA harus berisi 4-10 scene.')
-    clean = []
-    for scene in scenes:
-        narration = str(scene.get('narration', '')).strip()
-        visual = str(scene.get('visual', '')).strip().lower()
-        title = str(scene.get('title', '')).strip()
-        if not narration or visual not in ALLOWED_VISUALS or not title:
-            raise ValueError('Scene NVIDIA kosong atau memakai visual tidak didukung.')
-        clean.append({'narration': narration[:900], 'visual': visual, 'title': title[:52]})
-    return clean[:5] if duration == 30 else (clean[:7] if duration == 45 else clean)
+        if not isinstance(raw_content, str) or not raw_content.strip():
+            last_error = ValueError('NVIDIA NIM returned empty assistant content (finish_reason=' + str(finish) + ').')
+            continue
+        content = raw_content.strip()
+        if content.startswith('```'):
+            content = content.split('\\n', 1)[-1]
+            if content.rstrip().endswith('```'):
+                content = content.rstrip()[:-3].rstrip()
+        try:
+            parsed = json.loads(content)
+        except json.JSONDecodeError:
+            match = re.search(r'\\{.*\\}', content, flags=re.S)
+            if not match:
+                last_error = ValueError('NVIDIA tidak mengembalikan JSON valid (finish_reason=' + str(finish) + ').')
+                continue
+            try:
+                parsed = json.loads(match.group(0))
+            except json.JSONDecodeError as error:
+                last_error = ValueError('JSON NVIDIA terpotong/tidak valid: ' + str(error))
+                continue
+        scenes = parsed.get('scenes') if isinstance(parsed, dict) else None
+        if not isinstance(scenes, list) or len(scenes) != target_count:
+            actual = len(scenes) if isinstance(scenes, list) else 'tidak ada array scenes'
+            last_error = ValueError(
+                f'NVIDIA mengembalikan {actual} scene; dibutuhkan tepat {target_count} '
+                f'(finish_reason={finish}).'
+            )
+            print('NVIDIA storyboard validation attempt ' + str(attempt + 1) + ': ' + str(last_error), flush=True)
+            continue
+        clean = []
+        invalid = None
+        for index, scene in enumerate(scenes, 1):
+            if not isinstance(scene, dict):
+                invalid = f'Scene {index} bukan objek JSON.'
+                break
+            narration = str(scene.get('narration', '')).strip()
+            visual = str(scene.get('visual', '')).strip().lower()
+            title = str(scene.get('title', '')).strip()
+            if not narration or visual not in ALLOWED_VISUALS or not title:
+                invalid = f'Scene {index} kosong atau memakai visual tidak didukung ({visual or "kosong"}).'
+                break
+            clean.append({'narration': narration[:900], 'visual': visual, 'title': title[:52]})
+        if invalid:
+            last_error = ValueError(invalid)
+            print('NVIDIA storyboard validation attempt ' + str(attempt + 1) + ': ' + invalid, flush=True)
+            continue
+        return clean
+    raise last_error or ValueError('NVIDIA gagal membuat storyboard valid setelah dua percobaan.')
 
 def _has(text, *terms):
     return any(term in text for term in terms)
